@@ -1,0 +1,103 @@
+# AccuPilot AI — Project Progress Tracker
+
+**Status Legend:**
+- `[ ]` Pending
+- `[~]` In Progress
+- `[x]` Implemented
+- `[T]` Tested Successfully (verified by actual test execution)
+
+## Environment & Missing Dependency Notes
+- **Available locally:** Node.js `v24.13.1`, npm `11.8.0`, Python `3.14.3`, Git `2.52.0`, MongoDB Server `8.2` (`C:\Program Files\MongoDB\Server\8.2\bin\mongod.exe`).
+- **Missing / Pending install:**
+  - npm workspace packages (will install per phase).
+  - Python document-service packages (`pymupdf`, `openpyxl`, `pandas`, `fastapi`, `uvicorn`, `pillow`, `pytesseract`) — will be installed into `document-service/.venv` in Phase 5.
+  - **Tesseract OCR binary (`tesseract`)** is not installed on this machine; Phase 5 will detect its presence at runtime, run digital PDF/Excel/CSV natively, and honestly report OCR unavailability for scanned images/PDFs until Tesseract is installed.
+
+---
+
+## Documentation & Planning
+- [x] `SPEC.md` created
+- [x] `PLAN.md` created
+- [x] `PROJECT_PROGRESS.md` created
+- [x] `ARCHITECTURE.md` created
+- [x] `SECURITY.md` created
+- [x] `README.md` created
+
+---
+
+## Phase 1 — Foundation and Security
+- [T] Monorepo initialization (`shared/`, `backend/`, `.gitignore`, `.env.example`, TypeScript configs)
+- [T] MongoDB connection manager & health check
+- [T] Core Mongoose models (`Office`, `User`, `Membership`, `Client`, `EmployeeAssignment`, `AuditLog`, `Subscription`, `Session`, `AuthToken`, `SupportRequest`, `DocumentRecord`)
+- [T] Password hashing (bcryptjs), JWT access tokens, DB-backed refresh sessions & revocation
+- [T] CA Office registration & login/logout endpoints
+- [T] Email verification & password reset token flows + MFA-ready user schema
+- [T] Input validation (Zod), helmet, CORS, rate limiting, NoSQL injection sanitization, safe error handler
+- [T] Server-side tenant isolation middleware (`office_id` derived from verified session/membership)
+- [T] Deny-by-default RBAC permission middleware (`requirePermission`)
+- [T] Client-assignment authorization guard (`requireClientAccess` / `verifyClientAccessForId`)
+- [T] Immutable security & activity `AuditLog` writer
+- [T] Automated Phase 1 Security Tests (5/5 passing: multi-office isolation, employee assignment revocation, deactivation revocation, privilege escalation prevention, client isolation, Super Admin document isolation, mass assignment & NoSQL injection protection)
+
+## Phase 2 — Office, Employee and Client Management
+- [ ] Office profile & settings CRUD + logo upload handling
+- [ ] Employee invitation, token-based onboarding, activate/deactivate
+- [ ] Individual per-employee permission configuration API & UI
+- [ ] Client management CRUD (entity types, PAN/GSTIN/bank masking, search, filters, archive)
+- [ ] Multiple employee-to-client assignments & immediate revocation
+- [ ] Client portal invitation flow
+- [ ] Frontend React + Vite + Tailwind CSS shell (Light/Dark theme, responsive sidebar, auth pages, Office Dashboard, Employees, Clients)
+- [ ] Phase 2 integration & authorization tests
+
+## Phase 3 — Document Management & Client Portal
+- [ ] Private file storage adapter (non-public paths)
+- [ ] File validation (extension, MIME, magic bytes, size limits)
+- [ ] Multi-file upload, categorization, client & FY folder structure, versioning
+- [ ] Authorized streaming download endpoint (preserving immutable originals)
+- [ ] Document search, archive/soft-delete with audit logs
+- [ ] Document requests workflow
+- [ ] Client Portal UI & isolated client API routes
+- [ ] Phase 3 upload/download isolation tests
+
+## Phase 4 — Tasks, Reminders and Notifications
+- [ ] Task management (CRUD, priority, due dates, statuses, comments, attachments, history, workload)
+- [ ] Durable MongoDB-backed reminder scheduler & worker (idempotency keys, retries, pause/resume, timezone-aware)
+- [ ] Notification system & provider adapters (In-App, Email/SMTP/local, optional SMS/WhatsApp adapters with honest status tracking)
+- [ ] Opt-out / consent preferences & notification logs
+- [ ] Phase 4 task, reminder idempotency, and cross-tenant isolation tests
+
+## Phase 5 — AI Document Processing
+- [ ] Python FastAPI `document-service` setup & internal service auth
+- [ ] Digital PDF extraction (PyMuPDF) & OCR pipeline (Tesseract when installed, honest status if unavailable)
+- [ ] Excel (`XLSX`/`XLS`) and `CSV` parsers (`openpyxl`/`pandas`)
+- [ ] Document classifier & financial field extractor (invoice #, dates, GSTIN, vendor/customer, taxable value, CGST/SGST/IGST, total)
+- [ ] Source/page/cell references, confidence scores, verification status, no fabrication rule
+- [ ] Extraction review & manual correction UI/API
+- [ ] Phase 5 Python + Node integration tests
+
+## Phase 6 — AI Audit Engine (Core)
+- [ ] Audit Workspace CRUD & configurable audit categories
+- [ ] Configurable Document Checklist + missing doc detection + client request trigger
+- [ ] Bank Reconciliation Engine (import, normalize, match, duplicates, unmatched, diffs, evidence, confidence, manual match, CA approval)
+- [ ] Purchase & Sales Reconciliation + GST mismatch detection
+- [ ] Expense & Income Verification + Explainable AI Risk Detection (`LOW`/`MEDIUM`/`HIGH`/`CRITICAL`)
+- [ ] Audit Findings Dashboard + Human Verification workflow (`AI_DETECTED` -> `CONFIRMED`/`REJECTED`/`RESOLVED`/`ESCALATED`)
+- [ ] Draft Audit Working Papers + Draft Audit Report (PDF & Excel export, clear AI vs verified separation, no auto-signing)
+- [ ] Audit Progress Dashboard & 2-day accelerated workflow bottleneck tracker
+- [ ] Phase 6 calculation & authorization tests
+
+## Phase 7 — GST, ITR, Reports, Calendar and AI Assistant
+- [ ] Dedicated GST Assistant module
+- [ ] Dedicated ITR Assistant module (no invented tax rules, no unauthorized auto-filing)
+- [ ] Dedicated Bank Reconciliation module UI
+- [ ] Compliance Calendar (monthly/weekly, configurable deadlines with verification flag, custom events)
+- [ ] Reports & Analytics + PDF/Excel exports enforcing tenant/permission/assignment rules
+- [ ] Tenant-scoped AI Assistant (deterministic/local adapter + configurable external adapter)
+- [ ] Phase 7 report export & assistant authorization tests
+
+## Phase 8 — Super Admin, Subscriptions and Final Verification
+- [ ] Super Admin dashboard (offices, users, health, storage, errors, platform audit logs)
+- [ ] Subscription plans (`FREE`, `BASIC`, `PROFESSIONAL`, `ENTERPRISE`) & limit enforcement
+- [ ] Scoped, time-limited, audited Support Access Request workflow
+- [ ] Playwright E2E tests (2+ separate CA offices, employee client-assignment boundaries, client portal, audit engine)
+- [ ] Performance, security review, and deployment documentation check

@@ -1,0 +1,14 @@
+{
+  "name": "accupilot-ai",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "backend"
+  ],
+  "scripts": {
+    "typecheck": "npm --workspace=shared run typecheck && npm --workspace=backend run typecheck",
+    "test:backend": "npm --workspace=backend run test",
+    "dev:backend": "npm --workspace=backend run dev"
+  }
+}

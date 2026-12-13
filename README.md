@@ -1,0 +1,42 @@
+# AccuPilot AI
+
+**"One Platform. Every CA's Own Office."**
+
+AccuPilot AI is a multi-tenant SaaS platform for Chartered Accountant (CA) offices to automate financial document extraction, accelerate audit preparation towards a 2-day workflow (where scope, document quality, and complexity permit), manage clients and staff with strict least-privilege isolation, and oversee GST, ITR, bank reconciliation, tasks, reminders, and compliance calendars.
+
+> **Professional Judgment Notice:** AccuPilot AI accelerates AI-assisted audit preparation and working-paper drafting. It does **not** guarantee statutory audit completion times and never auto-signs statutory reports. A qualified CA must verify findings, exercise professional judgment, and approve final deliverables.
+
+---
+
+## Tech Stack
+
+- **Frontend:** React, Vite, TypeScript, Tailwind CSS, React Router, Lucide React
+- **Backend:** Node.js (v24+), Express.js, TypeScript, Mongoose, Zod
+- **Database:** MongoDB (Community Server 8.2+ locally)
+- **Document Processing:** Python 3.14+, FastAPI, PyMuPDF, openpyxl, pandas, Pillow, Tesseract OCR (optional for scanned OCR)
+- **Testing:** Vitest, Supertest, Playwright
+
+## Prerequisites
+
+- Node.js >= 20 (verified on v24.13.1) & npm
+- MongoDB Community Server (8.2 detected locally at `C:\Program Files\MongoDB\Server\8.2\bin\mongod.exe`)
+- Python 3.11+ (3.14.3 detected locally)
+- Optional: Tesseract OCR (`tesseract` in PATH) for OCR on scanned PDFs/images
+
+## Quick Start (Phase 1)
+
+```bash
+cp .env.example .env
+npm install
+npm --workspace=shared run build
+npm run typecheck
+npm run test:backend
+```
+
+## Documentation
+
+- [SPEC.md](file:///d:/Extera%20Work/AccuPilot-AI/SPEC.md) — Complete functional & security specification
+- [PLAN.md](file:///d:/Extera%20Work/AccuPilot-AI/PLAN.md) — Phased implementation plan & dependency graph
+- [PROJECT_PROGRESS.md](file:///d:/Extera%20Work/AccuPilot-AI/PROJECT_PROGRESS.md) — Live requirement checklist & test status
+- [ARCHITECTURE.md](file:///d:/Extera%20Work/AccuPilot-AI/ARCHITECTURE.md) — Multi-tenant & database architecture
+- [SECURITY.md](file:///d:/Extera%20Work/AccuPilot-AI/SECURITY.md) — 20 mandatory security controls & test matrix
