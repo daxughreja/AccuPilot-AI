@@ -4,6 +4,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { env } from './config/env.js';
+import { auditRouter } from './routes/audit.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { clientsRouter } from './routes/clients.routes.js';
 import { documentRequestsRouter } from './routes/documentRequests.routes.js';
@@ -52,6 +53,7 @@ export function createApp() {
   app.use('/api/v1/clients', clientsRouter);
   app.use('/api/v1/documents', documentsRouter);
   app.use('/api/v1/extractions', extractionsRouter);
+  app.use('/api/v1/audit', auditRouter);
   app.use('/api/v1/document-requests', documentRequestsRouter);
   app.use('/api/v1/portal', portalRouter);
   app.use('/api/v1/tasks', tasksRouter);

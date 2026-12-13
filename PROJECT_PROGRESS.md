@@ -76,15 +76,15 @@
 - [T] Phase 5 Python (`5/5` pytest) + Node/MongoDB (`3/3` in `phase5.extraction.test.ts`; `17/17` total backend tests passing) integration & security tests
 
 ## Phase 6 — AI Audit Engine (Core)
-- [~] Audit Workspace CRUD & configurable audit categories
-- [~] Configurable Document Checklist + missing doc detection + client request trigger
-- [~] Bank Reconciliation Engine (import, normalize, match, duplicates, unmatched, diffs, evidence, confidence, manual match, CA approval)
-- [~] Purchase & Sales Reconciliation + GST mismatch detection
-- [~] Expense & Income Verification + Explainable AI Risk Detection (`LOW`/`MEDIUM`/`HIGH`/`CRITICAL`)
-- [~] Audit Findings Dashboard + Human Verification workflow (`AI_DETECTED` -> `CONFIRMED`/`REJECTED`/`RESOLVED`/`ESCALATED`)
-- [~] Draft Audit Working Papers + Draft Audit Report (PDF & Excel export, clear AI vs verified separation, no auto-signing)
-- [~] Audit Progress Dashboard & 2-day accelerated workflow bottleneck tracker
-- [ ] Phase 6 calculation & authorization tests
+- [T] Audit Workspace CRUD & configurable audit categories (`AuditWorkspace`)
+- [T] Configurable Document Checklist + missing doc detection + direct client request trigger (`AuditChecklist`)
+- [T] Bank Reconciliation Engine (exact/suggested/duplicate/unmatched, evidence, confidence, manual CA approval)
+- [T] Purchase & Sales Reconciliation + GST mismatch, invalid GSTIN & arithmetic checks
+- [T] Expense & Income Verification + Explainable AI Risk Detection (`LOW`/`MEDIUM`/`HIGH`/`CRITICAL`)
+- [T] Audit Findings Dashboard + Human Verification workflow (`AI_DETECTED` -> `CONFIRMED`/`REJECTED`/`RESOLVED`/`ESCALATED`, investigation tasks & doc requests)
+- [T] Draft Audit Working Papers + Draft Audit Report (real `.xlsx` and `.pdf` exports, clear AI vs verified separation, CA Owner-only sign-off)
+- [T] Audit Progress Dashboard & 2-day accelerated workflow bottleneck tracker
+- [T] Phase 6 calculation & authorization tests (`phase6.auditEngine.test.ts`, 2/2 passing; 19/19 total backend tests passing; React UI built via `tsc -b && vite build`, browser E2E in Phase 8)
 
 ## Phase 7 — GST, ITR, Reports, Calendar and AI Assistant
 - [ ] Dedicated GST Assistant module

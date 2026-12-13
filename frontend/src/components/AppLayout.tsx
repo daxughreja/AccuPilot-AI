@@ -13,6 +13,7 @@ import {
   Moon,
   Settings,
   ShieldCheck,
+  Sparkles,
   Sun,
   UserCheck,
   Users,
@@ -58,6 +59,12 @@ export function AppLayout() {
       visible:
         membership?.role !== 'CLIENT' &&
         (hasPermission('documents.view') || hasPermission('audit.view')),
+    },
+    {
+      to: '/audit',
+      label: 'AI Audit Engine',
+      icon: Sparkles,
+      visible: membership?.role !== 'CLIENT' && hasPermission('audit.view'),
     },
     {
       to: '/tasks',
