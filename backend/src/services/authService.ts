@@ -294,7 +294,32 @@ export async function refreshAuthSession(params: {
   const tokenHash = sha256(params.refreshToken);
   const session = await Session.findOne({ refreshTokenHash: tokenHash });
 
-  if (!session || session.revokedAt || session.expiresAt < new Date()) {
+  if (!session) {
+    throw new UnauthorizedError('Invalid or expired refresh token');
+  }
+
+  // Reuse of an already-revoked refresh token indicates potential token theft:
+  // invalidate the user's active session family immediately.
+  if (session.revokedAt) {
+    await User.updateOne({ _id: session.userId }, { $inc: { sessionVersion: 1 } });
+    await Session.updateMany(
+      { userId: session.userId, revokedAt: { $exists: false } },
+      { $set: { revokedAt: new Date() } },
+    );
+    await recordAuditLog({
+      officeId: session.office_id,
+      actorUserId: session.userId,
+      action: 'REFRESH_TOKEN_REUSE_DETECTED',
+      targetType: 'Session',
+      targetId: String(session._id),
+      status: 'DENIED',
+      ipAddress: params.ipAddress,
+      userAgent: params.userAgent,
+    });
+    throw new UnauthorizedError('Refresh token reuse detected; all sessions revoked');
+  }
+
+  if (session.expiresAt < new Date()) {
     throw new UnauthorizedError('Invalid or expired refresh token');
   }
 
@@ -368,7 +393,7 @@ export async function verifyEmailToken(rawToken: string) {
 export async function requestPasswordReset(emailInput: string) {
   const email = emailInput.trim().toLowerCase();
   const user = await User.findOne({ email });
-  if (!user) {
+  if (!user || !user.isActive) {
     return { issued: false };
   }
 

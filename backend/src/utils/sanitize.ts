@@ -7,8 +7,14 @@ function sanitizeValue(value: unknown): unknown {
   if (value !== null && typeof value === 'object') {
     const clean: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
-      // Strip MongoDB operator keys ($gt, $ne, etc.) and dotted path keys
-      if (key.startsWith('$') || key.includes('.')) {
+      // Strip MongoDB operator keys ($gt, $ne, etc.), dotted paths, and prototype pollution keys
+      if (
+        key.startsWith('$') ||
+        key.includes('.') ||
+        key === '__proto__' ||
+        key === 'constructor' ||
+        key === 'prototype'
+      ) {
         continue;
       }
       clean[key] = sanitizeValue(val);

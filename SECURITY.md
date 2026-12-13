@@ -44,3 +44,23 @@ Security is implemented before business modules. Every control below is enforced
 - Client A cannot access Client B's portal records or documents.
 - Employees cannot self-escalate permissions or assign themselves clients.
 - Super Admin cannot read private client financial documents without an active, explicit office-approved grant.
+
+## 4. Phase 1 Independent Verification & Known Limitations
+
+### Verified Results (Phase 1)
+- **Database Verification:** `phase1.security.test.ts` connects to a live local MongoDB `8.x` server (`C:\Program Files\MongoDB\Server\8.2\bin\mongod.exe` on an isolated test port), with zero database mocking.
+- **Hardening Fixes Applied During Verification:**
+  - Refresh token reuse detection now revokes the user's active session family, increments `sessionVersion`, and logs `REFRESH_TOKEN_REUSE_DETECTED`.
+  - `/api/v1/auth/refresh` is rate-limited (`authLimiter`).
+  - Password reset tokens are not issued for deactivated accounts.
+  - Document uploads enforce `MAX_FILE_SIZE_MB`, sanitize filenames (`path.basename`), validate MIME-to-extension alignment, and verify magic-byte file signatures (`%PDF-`, PNG, JPEG, XLSX/PK, XLS/OLE2, non-null CSV).
+  - Input sanitization strips `__proto__`, `constructor`, and `prototype` keys alongside `$`-prefixed and dotted keys.
+  - Global JSON body limit is `2mb`, with `35mb` scoped exclusively to `/api/v1/documents`.
+- **Automated Test Execution:** `6/6` tests passing in `backend/src/tests/phase1.security.test.ts`.
+
+### Remaining Limitations (Honest Disclosure)
+1. **MFA Enrollment/Verification:** User schema includes `mfaEnabled` and `mfaSecretEncrypted`, but TOTP enrollment/challenge endpoints are not yet implemented.
+2. **Email Delivery:** Verification and password reset tokens are returned in API responses only when `NODE_ENV !== 'production'`; SMTP delivery adapter is scheduled for Phase 4.
+3. **CSRF for Cookie Auth:** Access tokens use `Authorization: Bearer` headers; if browser sessions rely solely on `refreshToken` cookies, explicit `Origin`/CSRF checks should accompany cookie-based refresh in production.
+4. **Super Admin Break-Glass Execution:** `SupportRequest` schema and Super Admin denial on office routes are enforced and tested, while the Super Admin dashboard and scoped grant consumption endpoints are scheduled for Phase 8.
+5. **Streaming Multipart Uploads:** Phase 1 uploads decode base64 JSON payloads; Phase 3 upgrades document uploads to `multipart/form-data` streaming with `multer` and expands versioning/requests.

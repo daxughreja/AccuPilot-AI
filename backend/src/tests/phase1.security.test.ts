@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -7,6 +8,8 @@ process.env.NODE_ENV = 'test';
 process.env.PRIVATE_STORAGE_DIR = './storage/test-private';
 
 import { createApp } from '../app.js';
+import { AuditLog } from '../models/AuditLog.js';
+import { Client } from '../models/Client.js';
 import { User } from '../models/User.js';
 import { hashPassword } from '../utils/crypto.js';
 import { clearTestDatabase, startTestMongo, stopTestMongo } from './mongoTestHelper.js';
@@ -41,16 +44,27 @@ describe('Phase 1 Security, Auth, RBAC, and Multi-Tenant Isolation', () => {
     return res.body;
   }
 
-  it('supports office registration, login, refresh rotation, logout, email verification, and password reset', async () => {
+  it('connects to a real local MongoDB server (not mocked)', async () => {
+    const info = await mongoose.connection.db!.admin().serverInfo();
+    expect(info.ok).toBe(1);
+    expect(String(info.version)).toMatch(/^8\./);
+  });
+
+  it('supports office registration, login, refresh rotation, reuse revocation, logout, email verification, and password reset', async () => {
     const reg = await registerOffice('Alpha Associates', 'alpha@example.com');
     expect(reg.user.emailVerified).toBe(false);
     expect(reg.verificationToken).toBeTruthy();
 
-    // Verify email
+    // Verify email (single-use)
     const verifyRes = await request(app)
       .post('/api/v1/auth/verify-email')
       .send({ token: reg.verificationToken });
     expect(verifyRes.status).toBe(200);
+
+    const replayVerify = await request(app)
+      .post('/api/v1/auth/verify-email')
+      .send({ token: reg.verificationToken });
+    expect(replayVerify.status).toBe(401);
 
     // Login
     const loginRes = await request(app).post('/api/v1/auth/login').send({
@@ -67,13 +81,24 @@ describe('Phase 1 Security, Auth, RBAC, and Multi-Tenant Isolation', () => {
     expect(refreshRes.status).toBe(200);
     expect(refreshRes.body.accessToken).toBeTruthy();
 
-    // Reusing rotated refresh token must fail
+    // Reusing rotated refresh token must fail AND revoke the newly issued session family
     const reuseRes = await request(app)
       .post('/api/v1/auth/refresh')
       .send({ refreshToken: loginRes.body.refreshToken });
     expect(reuseRes.status).toBe(401);
 
-    // Password reset invalidates existing sessions
+    const compromisedAccessCheck = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${refreshRes.body.accessToken}`);
+    expect(compromisedAccessCheck.status).toBe(401);
+
+    // Re-login and test password reset + replay protection
+    const relogin = await request(app).post('/api/v1/auth/login').send({
+      email: 'alpha@example.com',
+      password: 'Password123!',
+    });
+    expect(relogin.status).toBe(200);
+
     const forgotRes = await request(app)
       .post('/api/v1/auth/forgot-password')
       .send({ email: 'alpha@example.com' });
@@ -86,9 +111,15 @@ describe('Phase 1 Security, Auth, RBAC, and Multi-Tenant Isolation', () => {
     });
     expect(resetRes.status).toBe(200);
 
+    const replayReset = await request(app).post('/api/v1/auth/reset-password').send({
+      token: forgotRes.body.resetToken,
+      newPassword: 'AnotherPassword789!',
+    });
+    expect(replayReset.status).toBe(401);
+
     const staleMe = await request(app)
       .get('/api/v1/auth/me')
-      .set('Authorization', `Bearer ${refreshRes.body.accessToken}`);
+      .set('Authorization', `Bearer ${relogin.body.accessToken}`);
     expect(staleMe.status).toBe(401);
 
     const newLogin = await request(app).post('/api/v1/auth/login').send({
@@ -145,11 +176,65 @@ describe('Phase 1 Security, Auth, RBAC, and Multi-Tenant Isolation', () => {
     expect(listA.status).toBe(200);
     expect(listA.body.clients).toHaveLength(0);
 
-    // Office A tries to read/edit/delete Office B's client directly (IDOR)
+    // Office A tries to read/edit/delete/reveal/create-portal on Office B's client directly (IDOR)
     const getBFromA = await request(app)
       .get(`/api/v1/clients/${clientBId}`)
       .set('Authorization', `Bearer ${officeA.accessToken}`);
     expect(getBFromA.status).toBe(404);
+
+    const patchBFromA = await request(app)
+      .patch(`/api/v1/clients/${clientBId}`)
+      .set('Authorization', `Bearer ${officeA.accessToken}`)
+      .send({ clientName: 'Tampered' });
+    expect(patchBFromA.status).toBe(404);
+
+    const deleteBFromA = await request(app)
+      .delete(`/api/v1/clients/${clientBId}`)
+      .set('Authorization', `Bearer ${officeA.accessToken}`);
+    expect(deleteBFromA.status).toBe(404);
+
+    const revealBFromA = await request(app)
+      .post(`/api/v1/clients/${clientBId}/reveal-sensitive`)
+      .set('Authorization', `Bearer ${officeA.accessToken}`);
+    expect(revealBFromA.status).toBe(404);
+
+    // Verify PAN & bank details are encrypted at rest in MongoDB and revealable only by Office B owner
+    const storedClientB = await Client.findById(clientBId).select('+panEncrypted +bankDetailsEncrypted');
+    expect(storedClientB?.panEncrypted).toBeTruthy();
+    expect(storedClientB?.panEncrypted).not.toContain('ABCDE1234F');
+    expect(storedClientB?.bankDetailsEncrypted).not.toContain('987654321012');
+
+    const revealBFromB = await request(app)
+      .post(`/api/v1/clients/${clientBId}/reveal-sensitive`)
+      .set('Authorization', `Bearer ${officeB.accessToken}`);
+    expect(revealBFromB.status).toBe(200);
+    expect(revealBFromB.body.pan).toBe('ABCDE1234F');
+    expect(revealBFromB.body.bankAccountNumber).toBe('987654321012');
+
+    const revealAudit = await AuditLog.findOne({
+      office_id: officeB.office.id,
+      action: 'SENSITIVE_FIELD_REVEAL',
+      targetId: clientBId,
+    });
+    expect(revealAudit).toBeTruthy();
+
+    // Office A cannot modify employees in Office B
+    const empB = await request(app)
+      .post('/api/v1/employees')
+      .set('Authorization', `Bearer ${officeB.accessToken}`)
+      .send({
+        fullName: 'Beta Emp',
+        email: 'emp.b@example.com',
+        password: 'Password123!',
+        permissions: ['clients.view'],
+      });
+    expect(empB.status).toBe(201);
+
+    const crossOfficeEmpPatch = await request(app)
+      .patch(`/api/v1/employees/${empB.body.employee.id}/permissions`)
+      .set('Authorization', `Bearer ${officeA.accessToken}`)
+      .send({ permissions: ['clients.view'] });
+    expect(crossOfficeEmpPatch.status).toBe(404);
 
     // Office A tries spoofing x-office-id header -> 403 Forbidden
     const spoofHeader = await request(app)
@@ -230,6 +315,23 @@ describe('Phase 1 Security, Auth, RBAC, and Multi-Tenant Isolation', () => {
       .set('Authorization', `Bearer ${empToken}`);
     expect(listEmp.status).toBe(200);
     expect(listEmp.body.clients.map((x: { id: string }) => x.id)).toEqual([c1.id]);
+
+    // Assigned employee WITHOUT edit/delete/owner privileges cannot mutate or reveal Client 1
+    const empEditC1 = await request(app)
+      .patch(`/api/v1/clients/${c1.id}`)
+      .set('Authorization', `Bearer ${empToken}`)
+      .send({ clientName: 'Unauthorized Edit' });
+    expect(empEditC1.status).toBe(403);
+
+    const empDeleteC1 = await request(app)
+      .delete(`/api/v1/clients/${c1.id}`)
+      .set('Authorization', `Bearer ${empToken}`);
+    expect(empDeleteC1.status).toBe(403);
+
+    const empRevealC1 = await request(app)
+      .post(`/api/v1/clients/${c1.id}/reveal-sensitive`)
+      .set('Authorization', `Bearer ${empToken}`);
+    expect(empRevealC1.status).toBe(403);
 
     // Employee CANNOT access unassigned Client 2 or download Client 2's document
     const getC2 = await request(app)
@@ -365,12 +467,28 @@ describe('Phase 1 Security, Auth, RBAC, and Multi-Tenant Isolation', () => {
       .get(`/api/v1/documents/${docB.id}/download`)
       .set('Authorization', `Bearer ${superLogin.body.accessToken}`);
     expect(superDownloadDoc.status).toBe(403);
+
+    const superSpoofOfficeHeader = await request(app)
+      .get(`/api/v1/documents/${docB.id}/download`)
+      .set('Authorization', `Bearer ${superLogin.body.accessToken}`)
+      .set('x-office-id', office.office.id);
+    expect(superSpoofOfficeHeader.status).toBe(403);
   });
 
-  it('rejects mass assignment of office_id and NoSQL injection operators', async () => {
+  it('rejects mass assignment, privilege escalation on registration, NoSQL injection, and spoofed file signatures', async () => {
     const office = await registerOffice('Safe Firm', 'safe@firm.com');
 
-    // Attempt mass assignment of office_id or status
+    // Attempt self-assignment of SUPER_ADMIN during office registration
+    const adminReg = await request(app).post('/api/v1/auth/register-office').send({
+      officeName: 'Evil Firm',
+      caName: 'Evil CA',
+      email: 'evil@firm.com',
+      password: 'Password123!',
+      userType: 'SUPER_ADMIN',
+    });
+    expect(adminReg.status).toBe(400);
+
+    // Attempt mass assignment of office_id on client creation
     const massAssign = await request(app)
       .post('/api/v1/clients')
       .set('Authorization', `Bearer ${office.accessToken}`)
@@ -381,6 +499,27 @@ describe('Phase 1 Security, Auth, RBAC, and Multi-Tenant Isolation', () => {
         office_id: '507f1f77bcf86cd799439011',
       });
     expect(massAssign.status).toBe(400);
+
+    // Create legitimate client for file validation check
+    const legitClient = (
+      await request(app)
+        .post('/api/v1/clients')
+        .set('Authorization', `Bearer ${office.accessToken}`)
+        .send({ clientName: 'File Client', businessName: 'File Biz', entityType: 'LLP' })
+    ).body.client;
+
+    // Reject executable MZ header disguised as PDF
+    const fakePdf = await request(app)
+      .post('/api/v1/documents/upload')
+      .set('Authorization', `Bearer ${office.accessToken}`)
+      .send({
+        clientId: legitClient.id,
+        fileName: 'malware.pdf',
+        mimeType: 'application/pdf',
+        contentBase64: Buffer.from('MZ\x90\x00not-a-pdf').toString('base64'),
+      });
+    expect(fakePdf.status).toBe(400);
+    expect(fakePdf.body.error.code).toBe('INVALID_FILE_SIGNATURE');
 
     // Attempt NoSQL injection on login email
     const nosqlLogin = await request(app)

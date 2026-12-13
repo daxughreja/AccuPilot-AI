@@ -111,7 +111,7 @@ authRouter.post('/login', authLimiter, validate({ body: loginSchema }), async (r
   }
 });
 
-authRouter.post('/refresh', validate({ body: refreshSchema }), async (req, res, next) => {
+authRouter.post('/refresh', authLimiter, validate({ body: refreshSchema }), async (req, res, next) => {
   try {
     const refreshToken = req.body.refreshToken || req.cookies?.refreshToken;
     if (!refreshToken) {

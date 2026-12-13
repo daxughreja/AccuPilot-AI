@@ -1,6 +1,8 @@
+import path from 'node:path';
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
+import { env } from '../config/env.js';
 import {
   authenticate,
   requireOfficeMember,
@@ -17,7 +19,61 @@ export const documentsRouter = Router();
 
 documentsRouter.use(authenticate, requireOfficeMember);
 
-const ALLOWED_EXTENSIONS = new Set(['pdf', 'xlsx', 'xls', 'csv', 'jpg', 'jpeg', 'png']);
+const ALLOWED_MIME_BY_EXT: Record<string, string[]> = {
+  pdf: ['application/pdf'],
+  xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/octet-stream'],
+  xls: ['application/vnd.ms-excel', 'application/octet-stream'],
+  csv: ['text/csv', 'application/csv', 'text/plain', 'application/vnd.ms-excel'],
+  jpg: ['image/jpeg'],
+  jpeg: ['image/jpeg'],
+  png: ['image/png'],
+};
+
+function hasValidMagicBytes(ext: string, buf: Buffer): boolean {
+  if (ext === 'pdf') {
+    return buf.subarray(0, 5).toString('ascii') === '%PDF-';
+  }
+  if (ext === 'png') {
+    return (
+      buf.length >= 8 &&
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47 &&
+      buf[4] === 0x0d &&
+      buf[5] === 0x0a &&
+      buf[6] === 0x1a &&
+      buf[7] === 0x0a
+    );
+  }
+  if (ext === 'jpg' || ext === 'jpeg') {
+    return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (ext === 'xlsx') {
+    // ZIP container header (PK\x03\x04)
+    return buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04;
+  }
+  if (ext === 'xls') {
+    // OLE2 Compound File header
+    return (
+      buf.length >= 8 &&
+      buf[0] === 0xd0 &&
+      buf[1] === 0xcf &&
+      buf[2] === 0x11 &&
+      buf[3] === 0xe0 &&
+      buf[4] === 0xa1 &&
+      buf[5] === 0xb1 &&
+      buf[6] === 0x1a &&
+      buf[7] === 0xe1
+    );
+  }
+  if (ext === 'csv') {
+    // Reject null bytes / obvious binary files disguised as CSV
+    const sample = buf.subarray(0, Math.min(buf.length, 4096));
+    return !sample.includes(0x00);
+  }
+  return false;
+}
 
 const uploadJsonSchema = z
   .object({
@@ -47,18 +103,44 @@ documentsRouter.post(
   async (req, res, next) => {
     try {
       await verifyClientAccessForId(req, req.body.clientId);
-      const ext = req.body.fileName.split('.').pop()?.toLowerCase() || '';
-      if (!ALLOWED_EXTENSIONS.has(ext)) {
+      const safeFileName = path.basename(req.body.fileName).trim();
+      const ext = safeFileName.split('.').pop()?.toLowerCase() || '';
+      const allowedMimes = ALLOWED_MIME_BY_EXT[ext];
+      if (!allowedMimes) {
         res.status(400).json({
           error: { code: 'INVALID_FILE_TYPE', message: 'Unsupported file format' },
         });
         return;
       }
 
-      const buffer = Buffer.from(req.body.contentBase64, 'base64');
-      if (buffer.length === 0) {
+      if (!allowedMimes.includes(req.body.mimeType.toLowerCase())) {
         res.status(400).json({
-          error: { code: 'EMPTY_FILE', message: 'Uploaded file is empty' },
+          error: { code: 'INVALID_MIME_TYPE', message: 'File MIME type does not match extension' },
+        });
+        return;
+      }
+
+      const buffer = Buffer.from(req.body.contentBase64, 'base64');
+      const maxBytes = env.MAX_FILE_SIZE_MB * 1024 * 1024;
+      if (buffer.length === 0 || buffer.length > maxBytes) {
+        res.status(400).json({
+          error: {
+            code: buffer.length === 0 ? 'EMPTY_FILE' : 'FILE_TOO_LARGE',
+            message:
+              buffer.length === 0
+                ? 'Uploaded file is empty'
+                : `File exceeds ${env.MAX_FILE_SIZE_MB} MB limit`,
+          },
+        });
+        return;
+      }
+
+      if (!hasValidMagicBytes(ext, buffer)) {
+        res.status(400).json({
+          error: {
+            code: 'INVALID_FILE_SIGNATURE',
+            message: 'File contents do not match the declared file extension',
+          },
         });
         return;
       }
@@ -75,7 +157,7 @@ documentsRouter.post(
         clientId: new mongoose.Types.ObjectId(req.body.clientId),
         financialYear: req.body.financialYear,
         category: req.body.category,
-        originalFileName: req.body.fileName,
+        originalFileName: safeFileName,
         mimeType: req.body.mimeType,
         sizeBytes: buffer.length,
         storageKey,

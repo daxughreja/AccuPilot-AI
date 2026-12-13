@@ -37,16 +37,16 @@
 - [T] Deny-by-default RBAC permission middleware (`requirePermission`)
 - [T] Client-assignment authorization guard (`requireClientAccess` / `verifyClientAccessForId`)
 - [T] Immutable security & activity `AuditLog` writer
-- [T] Automated Phase 1 Security Tests (5/5 passing: multi-office isolation, employee assignment revocation, deactivation revocation, privilege escalation prevention, client isolation, Super Admin document isolation, mass assignment & NoSQL injection protection)
+- [T] Automated Phase 1 Security Tests (6/6 passing on real MongoDB 8.2: serverInfo check, refresh reuse family revocation, single-use tokens, multi-office isolation across read/edit/delete/reveal/employee-ops, employee assignment & deactivation revocation, privilege escalation prevention, client isolation, Super Admin document & header-spoof restriction, mass assignment, magic-byte file validation, & NoSQL/prototype-key sanitization)
 
 ## Phase 2 — Office, Employee and Client Management
-- [ ] Office profile & settings CRUD + logo upload handling
-- [ ] Employee invitation, token-based onboarding, activate/deactivate
-- [ ] Individual per-employee permission configuration API & UI
-- [ ] Client management CRUD (entity types, PAN/GSTIN/bank masking, search, filters, archive)
-- [ ] Multiple employee-to-client assignments & immediate revocation
-- [ ] Client portal invitation flow
-- [ ] Frontend React + Vite + Tailwind CSS shell (Light/Dark theme, responsive sidebar, auth pages, Office Dashboard, Employees, Clients)
+- [~] Office profile & settings CRUD + logo upload handling
+- [~] Employee invitation, token-based onboarding, activate/deactivate, activity tracking
+- [~] Individual per-employee permission configuration API & UI
+- [~] Client management CRUD (entity types, PAN/GSTIN/bank masking, search, filters, pagination, archive)
+- [~] Multiple employee-to-client assignments & immediate revocation
+- [~] Client portal invitation flow
+- [~] Frontend React + Vite + Tailwind CSS shell (Light/Dark theme, responsive sidebar, auth pages, Office Dashboard, Employees, Clients)
 - [ ] Phase 2 integration & authorization tests
 
 ## Phase 3 — Document Management & Client Portal
