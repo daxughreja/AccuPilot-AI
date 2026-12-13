@@ -9,6 +9,7 @@ import { clientsRouter } from './routes/clients.routes.js';
 import { documentsRouter } from './routes/documents.routes.js';
 import { employeesRouter } from './routes/employees.routes.js';
 import { healthRouter } from './routes/health.routes.js';
+import { officeRouter } from './routes/office.routes.js';
 import { errorHandler } from './utils/errors.js';
 import { sanitizeInputs } from './utils/sanitize.js';
 
@@ -41,6 +42,7 @@ export function createApp() {
 
   app.use('/api/v1/health', healthRouter);
   app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/office', officeRouter);
   app.use('/api/v1/employees', employeesRouter);
   app.use('/api/v1/clients', clientsRouter);
   app.use('/api/v1/documents', documentsRouter);

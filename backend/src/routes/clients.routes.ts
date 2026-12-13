@@ -9,7 +9,7 @@ import {
   requirePermission,
 } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { Client, EmployeeAssignment, Membership, User } from '../models/index.js';
+import { Client, DocumentRecord, EmployeeAssignment, Membership, User } from '../models/index.js';
 import { recordAuditLog } from '../services/auditLogService.js';
 import {
   decryptSensitiveField,
@@ -64,6 +64,40 @@ const portalInviteSchema = z
   })
   .strict();
 
+const listClientsQuerySchema = z
+  .object({
+    search: z.string().max(120).optional(),
+    entityType: z
+      .enum([
+        'INDIVIDUAL',
+        'BUSINESS',
+        'PROPRIETORSHIP',
+        'PARTNERSHIP',
+        'LLP',
+        'PRIVATE_LIMITED',
+        'OTHER',
+      ])
+      .optional(),
+    status: z.enum(['ACTIVE', 'ARCHIVED', 'ALL']).default('ACTIVE'),
+    financialYear: z.string().max(20).optional(),
+    category: z.string().max(80).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .strict();
+
+const clientAssignmentsSchema = z
+  .object({
+    employeeIds: z.array(
+      z.string().refine((v) => mongoose.isValidObjectId(v), 'Invalid employeeId'),
+    ),
+  })
+  .strict();
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function serializeClient(doc: Record<string, unknown>) {
   return {
     id: String(doc._id),
@@ -87,13 +121,40 @@ function serializeClient(doc: Record<string, unknown>) {
   };
 }
 
-clientsRouter.get('/', async (req, res, next) => {
+clientsRouter.get('/', validate({ query: listClientsQuerySchema }), async (req, res, next) => {
   try {
+    const query = req.query as unknown as z.infer<typeof listClientsQuerySchema>;
     const filter: Record<string, unknown> = { office_id: req.auth!.officeId };
+
+    if (query.status !== 'ALL') {
+      filter.status = query.status;
+    }
+    if (query.entityType) {
+      filter.entityType = query.entityType;
+    }
+    if (query.financialYear) {
+      filter.financialYear = query.financialYear;
+    }
+    if (query.category) {
+      filter.category = query.category;
+    }
+    if (query.search && query.search.trim()) {
+      const safeRegex = new RegExp(escapeRegex(query.search.trim()), 'i');
+      filter.$or = [
+        { clientName: safeRegex },
+        { businessName: safeRegex },
+        { gstin: safeRegex },
+        { email: safeRegex },
+        { category: safeRegex },
+      ];
+    }
 
     if (req.auth!.role === 'CLIENT') {
       if (!req.auth!.clientId) {
-        res.json({ clients: [] });
+        res.json({
+          clients: [],
+          pagination: { page: query.page, limit: query.limit, total: 0, totalPages: 0 },
+        });
         return;
       }
       filter._id = req.auth!.clientId;
@@ -109,8 +170,54 @@ clientsRouter.get('/', async (req, res, next) => {
       filter._id = { $in: assignments.map((a) => a.clientId) };
     }
 
-    const docs = await Client.find(filter).sort({ createdAt: -1 }).lean();
-    res.json({ clients: docs.map((d) => serializeClient(d as unknown as Record<string, unknown>)) });
+    const skip = (query.page - 1) * query.limit;
+    const [docs, total] = await Promise.all([
+      Client.find(filter).sort({ createdAt: -1 }).skip(skip).limit(query.limit).lean(),
+      Client.countDocuments(filter),
+    ]);
+
+    const clientIds = docs.map((d) => d._id);
+    const activeAssignments =
+      clientIds.length > 0 && req.auth!.role !== 'CLIENT'
+        ? await EmployeeAssignment.find({
+            office_id: req.auth!.officeId,
+            clientId: { $in: clientIds },
+            isActive: true,
+          })
+            .populate('employeeUserId', 'fullName email')
+            .lean()
+        : [];
+
+    const assignedMap = new Map<string, Array<{ id: string; fullName: string; email: string }>>();
+    for (const a of activeAssignments) {
+      const emp = a.employeeUserId as unknown as {
+        _id?: mongoose.Types.ObjectId;
+        fullName?: string;
+        email?: string;
+      } | null;
+      if (!emp?._id) continue;
+      const key = String(a.clientId);
+      const list = assignedMap.get(key) || [];
+      list.push({
+        id: String(emp._id),
+        fullName: emp.fullName || '',
+        email: emp.email || '',
+      });
+      assignedMap.set(key, list);
+    }
+
+    res.json({
+      clients: docs.map((d) => ({
+        ...serializeClient(d as unknown as Record<string, unknown>),
+        assignedEmployees: assignedMap.get(String(d._id)) || [],
+      })),
+      pagination: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: Math.ceil(total / query.limit),
+      },
+    });
   } catch (err) {
     next(err);
   }
@@ -269,6 +376,148 @@ clientsRouter.delete(
       });
 
       res.json({ message: 'Client archived' });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+clientsRouter.post(
+  '/:clientId/restore',
+  validate({ params: clientIdParam }),
+  requirePermission('clients.delete'),
+  requireClientAccess('clientId'),
+  async (req, res, next) => {
+    try {
+      const client = req.clientDoc!;
+      client.status = 'ACTIVE';
+      await client.save();
+
+      await recordAuditLog({
+        officeId: req.auth!.officeId,
+        actorUserId: req.auth!.userId,
+        actorRole: req.auth!.role,
+        action: 'CLIENT_RESTORED',
+        targetType: 'Client',
+        targetId: String(client._id),
+        ipAddress: req.ip,
+      });
+
+      res.json({
+        client: serializeClient(client.toObject() as unknown as Record<string, unknown>),
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+clientsRouter.put(
+  '/:clientId/assignments',
+  validate({ params: clientIdParam, body: clientAssignmentsSchema }),
+  requireOwner,
+  requireClientAccess('clientId'),
+  async (req, res, next) => {
+    try {
+      const client = req.clientDoc!;
+      const uniqueEmployeeIds = Array.from(new Set(req.body.employeeIds as string[])).map(
+        (id) => new mongoose.Types.ObjectId(id),
+      );
+
+      if (uniqueEmployeeIds.length > 0) {
+        const validCount = await Membership.countDocuments({
+          office_id: req.auth!.officeId,
+          userId: { $in: uniqueEmployeeIds },
+          role: 'EMPLOYEE',
+        });
+        if (validCount !== uniqueEmployeeIds.length) {
+          throw new ForbiddenError('All assigned employees must belong to this office');
+        }
+      }
+
+      await EmployeeAssignment.updateMany(
+        {
+          office_id: req.auth!.officeId,
+          clientId: client._id,
+          employeeUserId: { $nin: uniqueEmployeeIds },
+          isActive: true,
+        },
+        { $set: { isActive: false } },
+      );
+
+      for (const empId of uniqueEmployeeIds) {
+        await EmployeeAssignment.findOneAndUpdate(
+          { office_id: req.auth!.officeId, employeeUserId: empId, clientId: client._id },
+          { $set: { isActive: true, assignedByUserId: req.auth!.userId } },
+          { upsert: true },
+        );
+      }
+
+      await recordAuditLog({
+        officeId: req.auth!.officeId,
+        actorUserId: req.auth!.userId,
+        actorRole: req.auth!.role,
+        action: 'CLIENT_ASSIGNMENTS_UPDATED',
+        targetType: 'Client',
+        targetId: String(client._id),
+        details: { employeeIds: uniqueEmployeeIds.map(String) },
+        ipAddress: req.ip,
+      });
+
+      res.json({ employeeIds: uniqueEmployeeIds.map(String) });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+clientsRouter.get(
+  '/:clientId/summary',
+  validate({ params: clientIdParam }),
+  (req, res, next) => {
+    if (req.auth?.role === 'CLIENT') {
+      next();
+      return;
+    }
+    requirePermission('clients.view')(req, res, next);
+  },
+  requireClientAccess('clientId'),
+  async (req, res, next) => {
+    try {
+      const client = req.clientDoc!;
+      const [documentsCount, assignments] = await Promise.all([
+        DocumentRecord.countDocuments({
+          office_id: req.auth!.officeId,
+          clientId: client._id,
+          status: { $ne: 'ARCHIVED' },
+        }),
+        req.auth!.role === 'CLIENT'
+          ? Promise.resolve([])
+          : EmployeeAssignment.find({
+              office_id: req.auth!.officeId,
+              clientId: client._id,
+              isActive: true,
+            })
+              .populate('employeeUserId', 'fullName email')
+              .lean(),
+      ]);
+
+      res.json({
+        client: serializeClient(client.toObject() as unknown as Record<string, unknown>),
+        documentsCount,
+        assignedEmployees: assignments
+          .map((a) => {
+            const emp = a.employeeUserId as unknown as {
+              _id?: mongoose.Types.ObjectId;
+              fullName?: string;
+              email?: string;
+            } | null;
+            return emp?._id
+              ? { id: String(emp._id), fullName: emp.fullName || '', email: emp.email || '' }
+              : null;
+          })
+          .filter(Boolean),
+      });
     } catch (err) {
       next(err);
     }

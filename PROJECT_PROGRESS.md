@@ -40,14 +40,14 @@
 - [T] Automated Phase 1 Security Tests (6/6 passing on real MongoDB 8.2: serverInfo check, refresh reuse family revocation, single-use tokens, multi-office isolation across read/edit/delete/reveal/employee-ops, employee assignment & deactivation revocation, privilege escalation prevention, client isolation, Super Admin document & header-spoof restriction, mass assignment, magic-byte file validation, & NoSQL/prototype-key sanitization)
 
 ## Phase 2 — Office, Employee and Client Management
-- [~] Office profile & settings CRUD + logo upload handling
-- [~] Employee invitation, token-based onboarding, activate/deactivate, activity tracking
-- [~] Individual per-employee permission configuration API & UI
-- [~] Client management CRUD (entity types, PAN/GSTIN/bank masking, search, filters, pagination, archive)
-- [~] Multiple employee-to-client assignments & immediate revocation
-- [~] Client portal invitation flow
-- [~] Frontend React + Vite + Tailwind CSS shell (Light/Dark theme, responsive sidebar, auth pages, Office Dashboard, Employees, Clients)
-- [ ] Phase 2 integration & authorization tests
+- [T] Office profile & settings CRUD + private logo upload/fetch handling
+- [T] Employee invitation, token-based onboarding (`/accept-invite`), activate/deactivate, profile edit, activity tracking
+- [x] Individual per-employee permission configuration API (`[T]`) & React Permission Matrix UI (`[x]`, TypeScript + Vite build verified; browser E2E in Phase 8)
+- [T] Client management CRUD (entity types, PAN/GSTIN/bank encryption & masking, search, filters, pagination, archive/restore)
+- [T] Multiple employee-to-client assignments & immediate revocation
+- [T] Client portal invitation & isolated login flow
+- [x] Frontend React + Vite + Tailwind CSS shell (Light/Dark theme, responsive sidebar, auth pages, Office Dashboard, Employees, Clients, Office Settings; verified via `tsc -b && vite build`, browser E2E pending Phase 8)
+- [T] Phase 2 integration & authorization tests (`phase2.management.test.ts`, 3/3 passing; 9/9 total backend tests passing)
 
 ## Phase 3 — Document Management & Client Portal
 - [ ] Private file storage adapter (non-public paths)

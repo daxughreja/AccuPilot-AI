@@ -455,3 +455,93 @@ export async function resetPasswordWithToken(rawToken: string, newPassword: stri
     targetId: String(tokenDoc.userId),
   });
 }
+
+export async function acceptEmployeeInvite(params: {
+  token: string;
+  password: string;
+  fullName?: string;
+  phone?: string;
+  ipAddress?: string;
+  userAgent?: string;
+}) {
+  const tokenDoc = await AuthToken.findOne({
+    tokenHash: sha256(params.token),
+    type: 'EMPLOYEE_INVITE',
+    usedAt: { $exists: false },
+    expiresAt: { $gt: new Date() },
+  });
+
+  if (!tokenDoc || !tokenDoc.office_id || !tokenDoc.userId) {
+    throw new UnauthorizedError('Invalid or expired invitation token');
+  }
+
+  const office = await Office.findById(tokenDoc.office_id);
+  if (!office || office.status !== 'ACTIVE') {
+    throw new ForbiddenError('Office is no longer active');
+  }
+
+  const membership = await Membership.findOne({
+    office_id: tokenDoc.office_id,
+    userId: tokenDoc.userId,
+    role: 'EMPLOYEE',
+  });
+  if (!membership || membership.status === 'DEACTIVATED') {
+    throw new ForbiddenError('Invitation has been revoked');
+  }
+
+  const passwordHash = await hashPassword(params.password);
+  const userUpdates: Record<string, unknown> = {
+    passwordHash,
+    isActive: true,
+    emailVerified: true,
+  };
+  if (params.fullName?.trim()) userUpdates.fullName = params.fullName.trim();
+  if (params.phone?.trim()) userUpdates.phone = params.phone.trim();
+
+  const user = await User.findByIdAndUpdate(
+    tokenDoc.userId,
+    { $set: userUpdates, $inc: { sessionVersion: 1 } },
+    { new: true },
+  );
+  if (!user) {
+    throw new UnauthorizedError('Invited user record not found');
+  }
+
+  membership.status = 'ACTIVE';
+  await membership.save();
+
+  tokenDoc.usedAt = new Date();
+  await tokenDoc.save();
+
+  const tokens = await createSessionTokens({
+    userId: user._id as mongoose.Types.ObjectId,
+    officeId: tokenDoc.office_id,
+    userType: 'EMPLOYEE',
+    sessionVersion: user.sessionVersion,
+    ipAddress: params.ipAddress,
+    userAgent: params.userAgent,
+  });
+
+  await recordAuditLog({
+    officeId: tokenDoc.office_id,
+    actorUserId: user._id as mongoose.Types.ObjectId,
+    actorRole: 'EMPLOYEE',
+    action: 'EMPLOYEE_INVITE_ACCEPTED',
+    targetType: 'User',
+    targetId: String(user._id),
+    ipAddress: params.ipAddress,
+    userAgent: params.userAgent,
+  });
+
+  return {
+    user: {
+      id: String(user._id),
+      email: user.email,
+      fullName: user.fullName,
+      userType: user.userType,
+      officeId: String(tokenDoc.office_id),
+      permissions: membership.permissions,
+    },
+    ...tokens,
+  };
+}

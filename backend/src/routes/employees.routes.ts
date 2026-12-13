@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { ALL_PERMISSIONS, type PermissionKey } from '@accupilot/shared';
+import { env } from '../config/env.js';
 import {
   authenticate,
   requireOfficeMember,
@@ -10,6 +11,8 @@ import {
 } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import {
+  AuditLog,
+  AuthToken,
   Client,
   EmployeeAssignment,
   Membership,
@@ -17,7 +20,7 @@ import {
   User,
 } from '../models/index.js';
 import { recordAuditLog } from '../services/auditLogService.js';
-import { hashPassword } from '../utils/crypto.js';
+import { generateOpaqueToken, hashPassword, sha256 } from '../utils/crypto.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 export const employeesRouter = Router();
@@ -52,6 +55,35 @@ const updateStatusSchema = z
 const assignClientSchema = z
   .object({
     clientId: z.string().refine((v) => mongoose.isValidObjectId(v), 'Invalid clientId'),
+  })
+  .strict();
+
+const syncAssignmentsSchema = z
+  .object({
+    clientIds: z.array(
+      z.string().refine((v) => mongoose.isValidObjectId(v), 'Invalid clientId'),
+    ),
+  })
+  .strict();
+
+const inviteEmployeeSchema = z
+  .object({
+    fullName: z.string().min(2).max(120),
+    email: z.string().email(),
+    phone: z.string().max(30).optional(),
+    designation: z.string().max(100).optional(),
+    permissions: z.array(permissionEnum).default([]),
+    clientIds: z
+      .array(z.string().refine((v) => mongoose.isValidObjectId(v), 'Invalid clientId'))
+      .default([]),
+  })
+  .strict();
+
+const updateProfileSchema = z
+  .object({
+    fullName: z.string().min(2).max(120).optional(),
+    phone: z.string().max(30).optional(),
+    designation: z.string().max(100).optional(),
   })
   .strict();
 
@@ -114,7 +146,101 @@ employeesRouter.get('/', requirePermission('employees.view'), async (req, res, n
   }
 });
 
-// Only CA_OWNER can create employees or modify permissions/assignments
+// Only CA_OWNER can invite, create employees, or modify permissions/assignments
+employeesRouter.post('/invite', requireOwner, validate({ body: inviteEmployeeSchema }), async (req, res, next) => {
+  try {
+    const email = req.body.email.trim().toLowerCase();
+    const existing = await User.findOne({ email });
+    if (existing) {
+      throw new ConflictError('A user with this email already exists');
+    }
+
+    const clientObjectIds = Array.from(new Set(req.body.clientIds as string[])).map(
+      (id) => new mongoose.Types.ObjectId(id),
+    );
+    if (clientObjectIds.length > 0) {
+      const validCount = await Client.countDocuments({
+        _id: { $in: clientObjectIds },
+        office_id: req.auth!.officeId,
+      });
+      if (validCount !== clientObjectIds.length) {
+        throw new NotFoundError('One or more selected clients were not found in this office');
+      }
+    }
+
+    const tempHash = await hashPassword(generateOpaqueToken(24));
+    const user = await User.create({
+      email,
+      passwordHash: tempHash,
+      fullName: req.body.fullName.trim(),
+      phone: req.body.phone,
+      userType: 'EMPLOYEE',
+      isActive: false,
+      emailVerified: false,
+      sessionVersion: 1,
+    });
+
+    const membership = await Membership.create({
+      office_id: req.auth!.officeId,
+      userId: user._id,
+      role: 'EMPLOYEE',
+      permissions: Array.from(new Set(req.body.permissions as PermissionKey[])),
+      status: 'INVITED',
+      designation: req.body.designation,
+      invitedByUserId: req.auth!.userId,
+    });
+
+    for (const cid of clientObjectIds) {
+      await EmployeeAssignment.create({
+        office_id: req.auth!.officeId,
+        employeeUserId: user._id,
+        clientId: cid,
+        assignedByUserId: req.auth!.userId,
+        isActive: true,
+      });
+    }
+
+    const rawInviteToken = generateOpaqueToken(32);
+    await AuthToken.create({
+      userId: user._id,
+      email,
+      office_id: req.auth!.officeId,
+      type: 'EMPLOYEE_INVITE',
+      tokenHash: sha256(rawInviteToken),
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    });
+
+    await recordAuditLog({
+      officeId: req.auth!.officeId,
+      actorUserId: req.auth!.userId,
+      actorRole: req.auth!.role,
+      action: 'EMPLOYEE_INVITED',
+      targetType: 'User',
+      targetId: String(user._id),
+      details: {
+        permissions: membership.permissions,
+        clientIds: clientObjectIds.map(String),
+      },
+      ipAddress: req.ip,
+    });
+
+    res.status(201).json({
+      employee: {
+        id: String(user._id),
+        email: user.email,
+        fullName: user.fullName,
+        designation: membership.designation,
+        status: membership.status,
+        permissions: membership.permissions,
+        assignedClientIds: clientObjectIds.map(String),
+      },
+      ...(env.NODE_ENV !== 'production' ? { inviteToken: rawInviteToken } : {}),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 employeesRouter.post('/', requireOwner, validate({ body: createEmployeeSchema }), async (req, res, next) => {
   try {
     const email = req.body.email.trim().toLowerCase();
@@ -300,6 +426,169 @@ employeesRouter.post(
       });
 
       res.status(201).json({ assignment });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+employeesRouter.patch(
+  '/:employeeId/profile',
+  requireOwner,
+  validate({ params: employeeIdParam, body: updateProfileSchema }),
+  async (req, res, next) => {
+    try {
+      const employeeObjectId = new mongoose.Types.ObjectId(req.params.employeeId);
+      const membership = await Membership.findOne({
+        office_id: req.auth!.officeId,
+        userId: employeeObjectId,
+        role: 'EMPLOYEE',
+      });
+      if (!membership) {
+        throw new NotFoundError('Employee not found in this office');
+      }
+
+      const userUpdates: Record<string, unknown> = {};
+      if (req.body.fullName !== undefined) userUpdates.fullName = req.body.fullName.trim();
+      if (req.body.phone !== undefined) userUpdates.phone = req.body.phone.trim();
+
+      if (Object.keys(userUpdates).length > 0) {
+        await User.updateOne({ _id: employeeObjectId }, { $set: userUpdates });
+      }
+      if (req.body.designation !== undefined) {
+        membership.designation = req.body.designation.trim();
+        await membership.save();
+      }
+
+      const updatedUser = await User.findById(employeeObjectId).select('email fullName phone isActive');
+
+      await recordAuditLog({
+        officeId: req.auth!.officeId,
+        actorUserId: req.auth!.userId,
+        actorRole: req.auth!.role,
+        action: 'EMPLOYEE_PROFILE_UPDATED',
+        targetType: 'User',
+        targetId: req.params.employeeId,
+        ipAddress: req.ip,
+      });
+
+      res.json({
+        employee: {
+          id: String(employeeObjectId),
+          email: updatedUser?.email,
+          fullName: updatedUser?.fullName,
+          phone: updatedUser?.phone,
+          designation: membership.designation,
+          status: membership.status,
+          permissions: membership.permissions,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+employeesRouter.put(
+  '/:employeeId/assignments',
+  requireOwner,
+  validate({ params: employeeIdParam, body: syncAssignmentsSchema }),
+  async (req, res, next) => {
+    try {
+      const employeeUserId = new mongoose.Types.ObjectId(req.params.employeeId);
+      const membership = await Membership.findOne({
+        office_id: req.auth!.officeId,
+        userId: employeeUserId,
+        role: 'EMPLOYEE',
+      });
+      if (!membership) {
+        throw new NotFoundError('Employee not found in this office');
+      }
+
+      const uniqueIds = Array.from(new Set(req.body.clientIds as string[])).map(
+        (id) => new mongoose.Types.ObjectId(id),
+      );
+      if (uniqueIds.length > 0) {
+        const validCount = await Client.countDocuments({
+          _id: { $in: uniqueIds },
+          office_id: req.auth!.officeId,
+        });
+        if (validCount !== uniqueIds.length) {
+          throw new NotFoundError('One or more clients were not found in this office');
+        }
+      }
+
+      await EmployeeAssignment.updateMany(
+        {
+          office_id: req.auth!.officeId,
+          employeeUserId,
+          clientId: { $nin: uniqueIds },
+          isActive: true,
+        },
+        { $set: { isActive: false } },
+      );
+
+      for (const clientId of uniqueIds) {
+        await EmployeeAssignment.findOneAndUpdate(
+          { office_id: req.auth!.officeId, employeeUserId, clientId },
+          { $set: { isActive: true, assignedByUserId: req.auth!.userId } },
+          { upsert: true },
+        );
+      }
+
+      await recordAuditLog({
+        officeId: req.auth!.officeId,
+        actorUserId: req.auth!.userId,
+        actorRole: req.auth!.role,
+        action: 'EMPLOYEE_ASSIGNMENTS_SYNCED',
+        targetType: 'EmployeeAssignment',
+        targetId: String(employeeUserId),
+        details: { clientIds: uniqueIds.map(String) },
+        ipAddress: req.ip,
+      });
+
+      res.json({ assignedClientIds: uniqueIds.map(String) });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+employeesRouter.get(
+  '/:employeeId/activity',
+  requirePermission('employees.view'),
+  validate({ params: employeeIdParam }),
+  async (req, res, next) => {
+    try {
+      const employeeUserId = new mongoose.Types.ObjectId(req.params.employeeId);
+      const membership = await Membership.findOne({
+        office_id: req.auth!.officeId,
+        userId: employeeUserId,
+        role: 'EMPLOYEE',
+      });
+      if (!membership) {
+        throw new NotFoundError('Employee not found in this office');
+      }
+
+      const logs = await AuditLog.find({
+        office_id: req.auth!.officeId,
+        actorUserId: employeeUserId,
+      })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean();
+
+      res.json({
+        activity: logs.map((l) => ({
+          id: String(l._id),
+          action: l.action,
+          targetType: l.targetType,
+          targetId: l.targetId,
+          status: l.status,
+          details: l.details,
+          createdAt: l.createdAt,
+        })),
+      });
     } catch (err) {
       next(err);
     }

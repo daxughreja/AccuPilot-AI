@@ -6,6 +6,7 @@ import { authenticate } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { Membership, Office, User } from '../models/index.js';
 import {
+  acceptEmployeeInvite,
   loginUser,
   logoutSession,
   refreshAuthSession,
@@ -69,6 +70,15 @@ const resetPasswordSchema = z
   .object({
     token: z.string().min(10),
     newPassword: z.string().min(8).max(128),
+  })
+  .strict();
+
+const acceptInviteSchema = z
+  .object({
+    token: z.string().min(10),
+    password: z.string().min(8).max(128),
+    fullName: z.string().min(2).max(120).optional(),
+    phone: z.string().max(30).optional(),
   })
   .strict();
 
@@ -174,6 +184,25 @@ authRouter.post('/reset-password', authLimiter, validate({ body: resetPasswordSc
   try {
     await resetPasswordWithToken(req.body.token, req.body.newPassword);
     res.json({ message: 'Password reset successfully' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.post('/accept-invite', authLimiter, validate({ body: acceptInviteSchema }), async (req, res, next) => {
+  try {
+    const result = await acceptEmployeeInvite({
+      ...req.body,
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent'),
+    });
+    res.cookie('refreshToken', result.refreshToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: env.NODE_ENV === 'production',
+      expires: result.expiresAt,
+    });
+    res.json(result);
   } catch (err) {
     next(err);
   }

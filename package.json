@@ -4,11 +4,14 @@
   "private": true,
   "workspaces": [
     "shared",
-    "backend"
+    "backend",
+    "frontend"
   ],
   "scripts": {
-    "typecheck": "npm --workspace=shared run typecheck && npm --workspace=backend run typecheck",
+    "typecheck": "npm --workspace=shared run typecheck && npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck",
     "test:backend": "npm --workspace=backend run test",
-    "dev:backend": "npm --workspace=backend run dev"
+    "dev:backend": "npm --workspace=backend run dev",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "build:frontend": "npm --workspace=frontend run build"
   }
 }
