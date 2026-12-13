@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Building2,
+  FileText,
+  FolderOpen,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -29,16 +31,28 @@ export function AppLayout() {
 
   const navItems = [
     {
-      to: '/dashboard',
-      label: 'Office Overview',
+      to: membership?.role === 'CLIENT' ? '/portal' : '/dashboard',
+      label: membership?.role === 'CLIENT' ? 'Client Portal' : 'Office Overview',
       icon: LayoutDashboard,
       visible: true,
     },
     {
       to: '/clients',
-      label: membership?.role === 'CLIENT' ? 'My Profile' : 'Clients',
+      label: 'Clients',
       icon: Building2,
-      visible: membership?.role === 'CLIENT' || hasPermission('clients.view'),
+      visible: membership?.role !== 'CLIENT' && hasPermission('clients.view'),
+    },
+    {
+      to: '/documents',
+      label: 'Documents & Requests',
+      icon: FolderOpen,
+      visible: membership?.role !== 'CLIENT' && hasPermission('documents.view'),
+    },
+    {
+      to: '/portal/documents',
+      label: 'My Documents',
+      icon: FileText,
+      visible: membership?.role === 'CLIENT',
     },
     {
       to: '/employees',

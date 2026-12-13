@@ -50,20 +50,20 @@
 - [T] Phase 2 integration & authorization tests (`phase2.management.test.ts`, 3/3 passing; 9/9 total backend tests passing)
 
 ## Phase 3 — Document Management & Client Portal
-- [ ] Private file storage adapter (non-public paths)
-- [ ] File validation (extension, MIME, magic bytes, size limits)
-- [ ] Multi-file upload, categorization, client & FY folder structure, versioning
-- [ ] Authorized streaming download endpoint (preserving immutable originals)
-- [ ] Document search, archive/soft-delete with audit logs
-- [ ] Document requests workflow
-- [ ] Client Portal UI & isolated client API routes
-- [ ] Phase 3 upload/download isolation tests
+- [T] Private file storage adapter with staging cleanup & streaming downloads (outside frontend public directories)
+- [T] Streaming `multer` 2.x multipart upload & file validation (extension, MIME, magic bytes, PDF/CSV content checks, size limits)
+- [T] Multi-file upload, document categorization, client & financial-year folder structure, immutable versioning
+- [T] Authorized streaming download endpoint (preserving immutable originals)
+- [T] Document search, archive/restore, soft-delete with preserved deletion history & audit logs
+- [T] Document requests workflow (`PENDING` -> `SUBMITTED` -> `APPROVED`/`REJECTED`)
+- [x] Client Portal UI & isolated client API routes (`[T]` backend isolation tested; `[x]` React UI built via `tsc -b && vite build`, browser E2E in Phase 8)
+- [T] Phase 3 upload/download/versioning/request/portal isolation tests (`phase3.documents.test.ts`, 3/3 passing; 12/12 total backend tests passing)
 
 ## Phase 4 — Tasks, Reminders and Notifications
-- [ ] Task management (CRUD, priority, due dates, statuses, comments, attachments, history, workload)
-- [ ] Durable MongoDB-backed reminder scheduler & worker (idempotency keys, retries, pause/resume, timezone-aware)
-- [ ] Notification system & provider adapters (In-App, Email/SMTP/local, optional SMS/WhatsApp adapters with honest status tracking)
-- [ ] Opt-out / consent preferences & notification logs
+- [~] Task management (CRUD, priority, due dates, statuses, comments, attachments, history, workload)
+- [~] Durable MongoDB-backed reminder scheduler & worker (idempotency keys, retries, pause/resume, timezone-aware)
+- [~] Notification system & provider adapters (In-App, Email/SMTP/local, optional SMS/WhatsApp adapters with honest status tracking)
+- [~] Opt-out / consent preferences & notification logs
 - [ ] Phase 4 task, reminder idempotency, and cross-tenant isolation tests
 
 ## Phase 5 — AI Document Processing

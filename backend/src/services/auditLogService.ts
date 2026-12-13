@@ -1,4 +1,4 @@
-import type mongoose from 'mongoose';
+import mongoose from 'mongoose';
 import { AuditLog } from '../models/AuditLog.js';
 
 export interface AuditEventInput {
@@ -15,6 +15,9 @@ export interface AuditEventInput {
 }
 
 export async function recordAuditLog(event: AuditEventInput): Promise<void> {
+  if (mongoose.connection.readyState !== 1) {
+    return;
+  }
   try {
     await AuditLog.create({
       office_id: event.officeId,
@@ -29,6 +32,9 @@ export async function recordAuditLog(event: AuditEventInput): Promise<void> {
       userAgent: event.userAgent,
     });
   } catch (err) {
+    if (err instanceof Error && err.name === 'MongoClientClosedError') {
+      return;
+    }
     console.error('Failed to write audit log:', err);
   }
 }

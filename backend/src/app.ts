@@ -6,10 +6,12 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { authRouter } from './routes/auth.routes.js';
 import { clientsRouter } from './routes/clients.routes.js';
+import { documentRequestsRouter } from './routes/documentRequests.routes.js';
 import { documentsRouter } from './routes/documents.routes.js';
 import { employeesRouter } from './routes/employees.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 import { officeRouter } from './routes/office.routes.js';
+import { portalRouter } from './routes/portal.routes.js';
 import { errorHandler } from './utils/errors.js';
 import { sanitizeInputs } from './utils/sanitize.js';
 
@@ -35,7 +37,6 @@ export function createApp() {
   );
 
   app.use(cookieParser());
-  app.use('/api/v1/documents', express.json({ limit: '35mb' }));
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: false, limit: '2mb' }));
   app.use(sanitizeInputs);
@@ -46,6 +47,8 @@ export function createApp() {
   app.use('/api/v1/employees', employeesRouter);
   app.use('/api/v1/clients', clientsRouter);
   app.use('/api/v1/documents', documentsRouter);
+  app.use('/api/v1/document-requests', documentRequestsRouter);
+  app.use('/api/v1/portal', portalRouter);
 
   app.use((_req, res) => {
     res.status(404).json({

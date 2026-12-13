@@ -9,3 +9,4 @@ export * from './Subscription.js';
 export * from './SupportRequest.js';
 export * from './AuditLog.js';
 export * from './DocumentRecord.js';
+export * from './DocumentRequest.js';

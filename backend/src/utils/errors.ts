@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
+import multer from 'multer';
 import { ZodError } from 'zod';
 
 export class AppError extends Error {
@@ -51,6 +52,17 @@ export function errorHandler(
         code: err.code,
         message: err.message,
         ...(err.details ? { details: err.details } : {}),
+      },
+    });
+    return;
+  }
+
+  if (err instanceof multer.MulterError) {
+    const isSize = err.code === 'LIMIT_FILE_SIZE';
+    res.status(400).json({
+      error: {
+        code: isSize ? 'FILE_TOO_LARGE' : 'UPLOAD_ERROR',
+        message: isSize ? 'Uploaded file exceeds maximum allowed size' : err.message,
       },
     });
     return;

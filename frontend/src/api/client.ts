@@ -112,3 +112,34 @@ export async function apiRequest<T>(
   }
   return (await response.json()) as T;
 }
+
+export async function downloadProtectedFile(path: string, fallbackName: string): Promise<void> {
+  const headers = new Headers();
+  const token = getStoredAccessToken();
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  let response = await fetch(path, { headers, credentials: 'include' });
+  if (response.status === 401) {
+    const nextToken = await tryRefreshToken();
+    if (nextToken) {
+      headers.set('Authorization', `Bearer ${nextToken}`);
+      response = await fetch(path, { headers, credentials: 'include' });
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiError(`Download failed (${response.status})`, response.status);
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

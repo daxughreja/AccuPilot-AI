@@ -156,15 +156,14 @@ describe('Phase 1 Security, Auth, RBAC, and Multi-Tenant Isolation', () => {
 
     const clientBId = clientBRes.body.client.id;
 
-    // Office B uploads a private document
+    // Office B uploads a private document via multipart streaming
     const uploadB = await request(app)
       .post('/api/v1/documents/upload')
       .set('Authorization', `Bearer ${officeB.accessToken}`)
-      .send({
-        clientId: clientBId,
-        fileName: 'ledger-2025.csv',
-        mimeType: 'text/csv',
-        contentBase64: Buffer.from('date,amount\n2025-04-01,50000\n').toString('base64'),
+      .field('clientId', clientBId)
+      .attach('file', Buffer.from('date,amount\n2025-04-01,50000\n'), {
+        filename: 'ledger-2025.csv',
+        contentType: 'text/csv',
       });
     expect(uploadB.status).toBe(201);
     const docBId = uploadB.body.document.id;
@@ -268,16 +267,15 @@ describe('Phase 1 Security, Auth, RBAC, and Multi-Tenant Isolation', () => {
         .send({ clientName: 'Client Two', businessName: 'Two Corp', entityType: 'LLP' })
     ).body.client;
 
-    // Upload document for Client 2
+    // Upload document for Client 2 via multipart streaming
     const doc2 = (
       await request(app)
         .post('/api/v1/documents/upload')
         .set('Authorization', `Bearer ${office.accessToken}`)
-        .send({
-          clientId: c2.id,
-          fileName: 'c2-bank.csv',
-          mimeType: 'text/csv',
-          contentBase64: Buffer.from('tx,amt\n1,100').toString('base64'),
+        .field('clientId', c2.id)
+        .attach('file', Buffer.from('tx,amt\n1,100'), {
+          filename: 'c2-bank.csv',
+          contentType: 'text/csv',
         })
     ).body.document;
 
@@ -401,11 +399,10 @@ describe('Phase 1 Security, Auth, RBAC, and Multi-Tenant Isolation', () => {
       await request(app)
         .post('/api/v1/documents/upload')
         .set('Authorization', `Bearer ${office.accessToken}`)
-        .send({
-          clientId: cB.id,
-          fileName: 'secret-b.pdf',
-          mimeType: 'application/pdf',
-          contentBase64: Buffer.from('%PDF-1.4\nsecret').toString('base64'),
+        .field('clientId', cB.id)
+        .attach('file', Buffer.from('%PDF-1.4\nsecret\n%%EOF'), {
+          filename: 'secret-b.pdf',
+          contentType: 'application/pdf',
         })
     ).body.document;
 
@@ -512,11 +509,10 @@ describe('Phase 1 Security, Auth, RBAC, and Multi-Tenant Isolation', () => {
     const fakePdf = await request(app)
       .post('/api/v1/documents/upload')
       .set('Authorization', `Bearer ${office.accessToken}`)
-      .send({
-        clientId: legitClient.id,
-        fileName: 'malware.pdf',
-        mimeType: 'application/pdf',
-        contentBase64: Buffer.from('MZ\x90\x00not-a-pdf').toString('base64'),
+      .field('clientId', legitClient.id)
+      .attach('file', Buffer.from('MZ\x90\x00not-a-pdf'), {
+        filename: 'malware.pdf',
+        contentType: 'application/pdf',
       });
     expect(fakePdf.status).toBe(400);
     expect(fakePdf.body.error.code).toBe('INVALID_FILE_SIGNATURE');

@@ -10,8 +10,10 @@ import {
   RegisterOfficePage,
   ResetPasswordPage,
 } from './pages/AuthPages.tsx';
+import { ClientPortalPage } from './pages/ClientPortalPage.tsx';
 import { ClientsPage } from './pages/ClientsPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
+import { DocumentsPage } from './pages/DocumentsPage.tsx';
 import { EmployeesPage } from './pages/EmployeesPage.tsx';
 import { OfficeSettingsPage } from './pages/OfficeSettingsPage.tsx';
 
@@ -51,8 +53,11 @@ export function App() {
             >
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/clients" element={<ClientsPage />} />
+              <Route path="/documents" element={<DocumentsPage />} />
               <Route path="/employees" element={<EmployeesPage />} />
               <Route path="/settings" element={<OfficeSettingsPage />} />
+              <Route path="/portal" element={<ClientPortalPage />} />
+              <Route path="/portal/documents" element={<ClientPortalPage />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
