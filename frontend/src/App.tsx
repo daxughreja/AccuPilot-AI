@@ -16,6 +16,8 @@ import { DashboardPage } from './pages/DashboardPage.tsx';
 import { DocumentsPage } from './pages/DocumentsPage.tsx';
 import { EmployeesPage } from './pages/EmployeesPage.tsx';
 import { OfficeSettingsPage } from './pages/OfficeSettingsPage.tsx';
+import { RemindersPage } from './pages/RemindersPage.tsx';
+import { TasksPage } from './pages/TasksPage.tsx';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -54,6 +56,8 @@ export function App() {
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/clients" element={<ClientsPage />} />
               <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/reminders" element={<RemindersPage />} />
               <Route path="/employees" element={<EmployeesPage />} />
               <Route path="/settings" element={<OfficeSettingsPage />} />
               <Route path="/portal" element={<ClientPortalPage />} />

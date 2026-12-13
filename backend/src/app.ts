@@ -10,8 +10,11 @@ import { documentRequestsRouter } from './routes/documentRequests.routes.js';
 import { documentsRouter } from './routes/documents.routes.js';
 import { employeesRouter } from './routes/employees.routes.js';
 import { healthRouter } from './routes/health.routes.js';
+import { notificationsRouter } from './routes/notifications.routes.js';
 import { officeRouter } from './routes/office.routes.js';
 import { portalRouter } from './routes/portal.routes.js';
+import { remindersRouter } from './routes/reminders.routes.js';
+import { tasksRouter } from './routes/tasks.routes.js';
 import { errorHandler } from './utils/errors.js';
 import { sanitizeInputs } from './utils/sanitize.js';
 
@@ -49,6 +52,9 @@ export function createApp() {
   app.use('/api/v1/documents', documentsRouter);
   app.use('/api/v1/document-requests', documentRequestsRouter);
   app.use('/api/v1/portal', portalRouter);
+  app.use('/api/v1/tasks', tasksRouter);
+  app.use('/api/v1/reminders', remindersRouter);
+  app.use('/api/v1/notifications', notificationsRouter);
 
   app.use((_req, res) => {
     res.status(404).json({

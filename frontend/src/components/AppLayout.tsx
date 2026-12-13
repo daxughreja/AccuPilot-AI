@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
+  Bell,
   Building2,
+  CheckSquare,
   FileText,
   FolderOpen,
   LayoutDashboard,
@@ -47,6 +49,18 @@ export function AppLayout() {
       label: 'Documents & Requests',
       icon: FolderOpen,
       visible: membership?.role !== 'CLIENT' && hasPermission('documents.view'),
+    },
+    {
+      to: '/tasks',
+      label: 'Tasks',
+      icon: CheckSquare,
+      visible: membership?.role === 'CLIENT' || hasPermission('tasks.view'),
+    },
+    {
+      to: '/reminders',
+      label: 'Reminders & Alerts',
+      icon: Bell,
+      visible: true,
     },
     {
       to: '/portal/documents',

@@ -48,6 +48,8 @@ const envSchema = z.object({
     ),
   PRIVATE_STORAGE_DIR: z.string().default('./storage/private'),
   MAX_FILE_SIZE_MB: z.coerce.number().positive().default(25),
+  EMAIL_PROVIDER: z.enum(['local_console', 'smtp', 'disabled']).default('disabled'),
+  SMTP_HOST: z.string().optional(),
   ALLOW_DEV_SEED: z
     .enum(['true', 'false'])
     .default('false')

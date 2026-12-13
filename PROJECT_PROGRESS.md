@@ -60,11 +60,11 @@
 - [T] Phase 3 upload/download/versioning/request/portal isolation tests (`phase3.documents.test.ts`, 3/3 passing; 12/12 total backend tests passing)
 
 ## Phase 4 — Tasks, Reminders and Notifications
-- [~] Task management (CRUD, priority, due dates, statuses, comments, attachments, history, workload)
-- [~] Durable MongoDB-backed reminder scheduler & worker (idempotency keys, retries, pause/resume, timezone-aware)
-- [~] Notification system & provider adapters (In-App, Email/SMTP/local, optional SMS/WhatsApp adapters with honest status tracking)
-- [~] Opt-out / consent preferences & notification logs
-- [ ] Phase 4 task, reminder idempotency, and cross-tenant isolation tests
+- [T] Task management (CRUD, priority, due dates, statuses, comments, history, workload, client visibility, employee assignment boundaries)
+- [T] Durable MongoDB-backed reminder scheduler & worker (atomic locking, idempotency keys, retries with backoff, pause/resume, recurrence)
+- [T] Notification system & provider adapters (In-App `DELIVERED`, Email/SMS/WhatsApp honest `NOT_CONFIGURED` status when unconfigured)
+- [T] Opt-out / consent preferences, notification acknowledgement & delivery logs
+- [T] Phase 4 task, reminder idempotency, and cross-tenant isolation tests (`phase4.tasksReminders.test.ts`, 2/2 passing; 14/14 total backend tests passing)
 
 ## Phase 5 — AI Document Processing
 - [ ] Python FastAPI `document-service` setup & internal service auth

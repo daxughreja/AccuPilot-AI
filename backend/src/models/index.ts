@@ -10,3 +10,8 @@ export * from './SupportRequest.js';
 export * from './AuditLog.js';
 export * from './DocumentRecord.js';
 export * from './DocumentRequest.js';
+export * from './Task.js';
+export * from './Reminder.js';
+export * from './ReminderExecution.js';
+export * from './Notification.js';
+export * from './NotificationPreference.js';
