@@ -48,6 +48,10 @@ const envSchema = z.object({
     ),
   PRIVATE_STORAGE_DIR: z.string().default('./storage/private'),
   MAX_FILE_SIZE_MB: z.coerce.number().positive().default(25),
+  DOCUMENT_SERVICE_URL: z.string().url().default('http://127.0.0.1:8001'),
+  DOCUMENT_SERVICE_SECRET: z
+    .string()
+    .default(isTest ? 'test-internal-doc-secret' : ''),
   EMAIL_PROVIDER: z.enum(['local_console', 'smtp', 'disabled']).default('disabled'),
   SMTP_HOST: z.string().optional(),
   ALLOW_DEV_SEED: z

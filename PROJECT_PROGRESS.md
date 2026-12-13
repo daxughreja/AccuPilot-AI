@@ -67,23 +67,23 @@
 - [T] Phase 4 task, reminder idempotency, and cross-tenant isolation tests (`phase4.tasksReminders.test.ts`, 2/2 passing; 14/14 total backend tests passing)
 
 ## Phase 5 — AI Document Processing
-- [ ] Python FastAPI `document-service` setup & internal service auth
-- [ ] Digital PDF extraction (PyMuPDF) & OCR pipeline (Tesseract when installed, honest status if unavailable)
-- [ ] Excel (`XLSX`/`XLS`) and `CSV` parsers (`openpyxl`/`pandas`)
-- [ ] Document classifier & financial field extractor (invoice #, dates, GSTIN, vendor/customer, taxable value, CGST/SGST/IGST, total)
-- [ ] Source/page/cell references, confidence scores, verification status, no fabrication rule
-- [ ] Extraction review & manual correction UI/API
-- [ ] Phase 5 Python + Node integration tests
+- [T] Python FastAPI `document-service` setup & HMAC-protected internal service auth (`X-Internal-Secret`)
+- [T] Digital PDF extraction (PyMuPDF) & runtime-detected Tesseract OCR pipeline (`ocr_available: false` reported honestly when Tesseract binary is absent; zero invented values)
+- [T] Excel (`XLSX` via `openpyxl`) and `CSV` (`pandas`) parsers with structured tabular rows & exact sheet/cell references
+- [T] Document classifier & financial field extractor (invoice #, dates, GSTIN, vendor/customer, taxable value, CGST/SGST/IGST, total)
+- [T] Source/page/cell references, confidence scores, missing-field flagging, & zero-fabrication rule
+- [x] Extraction review & manual correction UI/API (`[T]` backend verification/correction & audit history tested; `[x]` React UI built via `tsc -b && vite build`, browser E2E in Phase 8)
+- [T] Phase 5 Python (`5/5` pytest) + Node/MongoDB (`3/3` in `phase5.extraction.test.ts`; `17/17` total backend tests passing) integration & security tests
 
 ## Phase 6 — AI Audit Engine (Core)
-- [ ] Audit Workspace CRUD & configurable audit categories
-- [ ] Configurable Document Checklist + missing doc detection + client request trigger
-- [ ] Bank Reconciliation Engine (import, normalize, match, duplicates, unmatched, diffs, evidence, confidence, manual match, CA approval)
-- [ ] Purchase & Sales Reconciliation + GST mismatch detection
-- [ ] Expense & Income Verification + Explainable AI Risk Detection (`LOW`/`MEDIUM`/`HIGH`/`CRITICAL`)
-- [ ] Audit Findings Dashboard + Human Verification workflow (`AI_DETECTED` -> `CONFIRMED`/`REJECTED`/`RESOLVED`/`ESCALATED`)
-- [ ] Draft Audit Working Papers + Draft Audit Report (PDF & Excel export, clear AI vs verified separation, no auto-signing)
-- [ ] Audit Progress Dashboard & 2-day accelerated workflow bottleneck tracker
+- [~] Audit Workspace CRUD & configurable audit categories
+- [~] Configurable Document Checklist + missing doc detection + client request trigger
+- [~] Bank Reconciliation Engine (import, normalize, match, duplicates, unmatched, diffs, evidence, confidence, manual match, CA approval)
+- [~] Purchase & Sales Reconciliation + GST mismatch detection
+- [~] Expense & Income Verification + Explainable AI Risk Detection (`LOW`/`MEDIUM`/`HIGH`/`CRITICAL`)
+- [~] Audit Findings Dashboard + Human Verification workflow (`AI_DETECTED` -> `CONFIRMED`/`REJECTED`/`RESOLVED`/`ESCALATED`)
+- [~] Draft Audit Working Papers + Draft Audit Report (PDF & Excel export, clear AI vs verified separation, no auto-signing)
+- [~] Audit Progress Dashboard & 2-day accelerated workflow bottleneck tracker
 - [ ] Phase 6 calculation & authorization tests
 
 ## Phase 7 — GST, ITR, Reports, Calendar and AI Assistant

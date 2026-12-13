@@ -15,6 +15,7 @@ import { ClientsPage } from './pages/ClientsPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { DocumentsPage } from './pages/DocumentsPage.tsx';
 import { EmployeesPage } from './pages/EmployeesPage.tsx';
+import { ExtractionsPage } from './pages/ExtractionsPage.tsx';
 import { OfficeSettingsPage } from './pages/OfficeSettingsPage.tsx';
 import { RemindersPage } from './pages/RemindersPage.tsx';
 import { TasksPage } from './pages/TasksPage.tsx';
@@ -56,6 +57,7 @@ export function App() {
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/clients" element={<ClientsPage />} />
               <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/extractions" element={<ExtractionsPage />} />
               <Route path="/tasks" element={<TasksPage />} />
               <Route path="/reminders" element={<RemindersPage />} />
               <Route path="/employees" element={<EmployeesPage />} />

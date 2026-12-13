@@ -4,6 +4,7 @@ import {
   Bell,
   Building2,
   CheckSquare,
+  Cpu,
   FileText,
   FolderOpen,
   LayoutDashboard,
@@ -49,6 +50,14 @@ export function AppLayout() {
       label: 'Documents & Requests',
       icon: FolderOpen,
       visible: membership?.role !== 'CLIENT' && hasPermission('documents.view'),
+    },
+    {
+      to: '/extractions',
+      label: 'AI Extractions',
+      icon: Cpu,
+      visible:
+        membership?.role !== 'CLIENT' &&
+        (hasPermission('documents.view') || hasPermission('audit.view')),
     },
     {
       to: '/tasks',

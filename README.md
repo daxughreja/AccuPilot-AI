@@ -23,7 +23,7 @@ AccuPilot AI is a multi-tenant SaaS platform for Chartered Accountant (CA) offic
 - Python 3.11+ (3.14.3 detected locally)
 - Optional: Tesseract OCR (`tesseract` in PATH) for OCR on scanned PDFs/images
 
-## Quick Start (Current: Phase 4 Complete, Phase 5 Next)
+## Quick Start (Current: Phase 5 Complete, Phase 6 Starting)
 
 ```bash
 cp .env.example .env
@@ -32,6 +32,7 @@ npm --workspace=shared run build
 npm run typecheck
 npm run build:frontend
 npm run test:backend
+document-service\.venv\Scripts\python.exe -m pytest -c document-service\pytest.ini document-service\tests
 ```
 
 ### Implemented Modules
@@ -39,6 +40,7 @@ npm run test:backend
 - **Phase 2:** Office profile/settings & private logo, employee invites & 23-permission matrix, client search/filter/pagination/archive/restore, React + Tailwind Light/Dark UI.
 - **Phase 3:** `multer` 2.x streaming multipart uploads, magic-byte/content validation, private storage, FY/category folders, immutable versioning, archive/soft-delete history, document requests, and isolated Client Portal.
 - **Phase 4:** Task management (comments, workload, client visibility), MongoDB-backed durable reminder scheduler with idempotency & retries, honest notification adapters (`NOT_CONFIGURED` vs `SENT`/`DELIVERED`), and user opt-out preferences.
+- **Phase 5:** Python FastAPI `document-service` (PyMuPDF, openpyxl, pandas, runtime Tesseract detection), HMAC-authenticated Node integration, confidence scores, page/cell references, and human verification/correction audit history.
 
 ## Documentation
 
