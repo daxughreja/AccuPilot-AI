@@ -66,7 +66,7 @@
 
 ## 5. Provider Adapter Pattern (Zero-Budget Ready)
 
-- **Document AI / Assistant:** `LocalRuleBasedAdapter` (`AI_PROVIDER=local_deterministic` for deterministic, authorized-scope summaries) + optional `ExternalLLMAdapter` (`AI_PROVIDER=openai` with server-side `OPENAI_API_KEY`), defaulting to `AI_PROVIDER=unconfigured` (honestly returns configuration instructions when unset).
+- **Document AI / Assistant:** `LocalRuleBasedAdapter` (`AI_PROVIDER=local_deterministic` for deterministic, authorized-scope summaries) + optional `ExternalLLMAdapter` (`AI_PROVIDER=openai` with server-side `OPENAI_API_KEY`, configurable `OPENAI_MODEL`, `OPENAI_TIMEOUT_MS`, rate limit, token-capped authorized context, and office-level `settings.aiExternalEnabled` gate), defaulting to `AI_PROVIDER=unconfigured` (honestly returns configuration instructions when unset).
 - **Notifications:** `InAppAdapter` (always active) + `SmtpEmailAdapter` / `LocalConsoleEmailAdapter` + optional `SmsAdapter` / `WhatsAppAdapter` (honestly report `NOT_CONFIGURED` when credentials are absent).
 - **Exports & Tabular Import:** Shared `exportService` (`exceljs` `.xlsx` & `pdfkit` `.pdf`) and `tabularImportService` (CSV/XLSX parsing while preserving immutable `DocumentRecord` originals).
-- **Payments:** `ManualPlanAdapter` + future `PaymentProviderAdapter` interface (never exposes payment secrets to frontend).
+- **Payments & Platform Controls:** `subscriptionService` (usage calculation & API quota/read-only enforcement across `users`, `clients`, `storageMb`, `aiJobsPerMonth`, `aiAuditEnabled`, grace periods) + `ManualPlanAdapter` (`NOT_CONFIGURED_MANUAL_ADMIN`, no fake payment success) + audited Break-Glass Support Access (`/api/v1/super-admin/*` + `/api/v1/support-requests/*`).

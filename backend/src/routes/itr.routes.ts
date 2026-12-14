@@ -11,13 +11,14 @@ import {
 import { validate } from '../middleware/validate.js';
 import { EmployeeAssignment, ItrRecord } from '../models/index.js';
 import { recordAuditLog } from '../services/auditLogService.js';
+import { requireWritableSubscriptionMiddleware } from '../services/subscriptionService.js';
 import { buildExcelWorkbookBuffer, buildPdfReportBuffer } from '../services/exportService.js';
 import { computeDraftItrSummary, gatherItrInitialData } from '../services/itrService.js';
 import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 export const itrRouter = Router();
 
-itrRouter.use(authenticate, requireOfficeMember);
+itrRouter.use(authenticate, requireOfficeMember, requireWritableSubscriptionMiddleware);
 
 function requireItrAccess(req: Parameters<typeof verifyClientAccessForId>[0], mode: 'view' | 'edit') {
   if (req.auth?.role === 'CA_OWNER') return;

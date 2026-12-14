@@ -12,8 +12,12 @@ export interface ISubscription extends Document {
     maxAiJobsPerMonth: number;
     aiAuditEnabled: boolean;
   };
+  startsAt?: Date;
   trialEndsAt?: Date;
   currentPeriodEndsAt?: Date;
+  gracePeriodEndsAt?: Date;
+  cancelledAt?: Date;
+  paymentAdapterStatus: 'NOT_CONFIGURED_MANUAL_ADMIN';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -73,8 +77,16 @@ const subscriptionSchema = new Schema<ISubscription>(
       maxAiJobsPerMonth: { type: Number, required: true },
       aiAuditEnabled: { type: Boolean, default: true },
     },
+    startsAt: { type: Date, default: () => new Date() },
     trialEndsAt: { type: Date },
     currentPeriodEndsAt: { type: Date },
+    gracePeriodEndsAt: { type: Date },
+    cancelledAt: { type: Date },
+    paymentAdapterStatus: {
+      type: String,
+      enum: ['NOT_CONFIGURED_MANUAL_ADMIN'],
+      default: 'NOT_CONFIGURED_MANUAL_ADMIN',
+    },
   },
   { timestamps: true },
 );

@@ -22,17 +22,51 @@ interface OfficeProfile {
   };
 }
 
+interface OfficeSubscriptionState {
+  subscription: {
+    plan: string;
+    status: string;
+    limits: {
+      maxUsers: number;
+      maxClients: number;
+      maxStorageMb: number;
+      maxAiJobsPerMonth: number;
+      aiAuditEnabled: boolean;
+    };
+    trialEndsAt: string | null;
+    currentPeriodEndsAt: string | null;
+    gracePeriodEndsAt: string | null;
+    paymentAdapterStatus: string;
+  };
+  usage: {
+    usersCount: number;
+    clientsCount: number;
+    storageMb: number;
+    aiJobsThisMonth: number;
+  };
+  isWritable: boolean;
+  inGracePeriod: boolean;
+  blockReason: string | null;
+}
+
 export function OfficeSettingsPage() {
   const { refreshMe } = useAuth();
   const [profile, setProfile] = useState<OfficeProfile | null>(null);
+  const [subState, setSubState] = useState<OfficeSubscriptionState | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
-    apiRequest<{ office: OfficeProfile }>('/api/v1/office/profile')
-      .then((res) => setProfile(res.office))
+    Promise.all([
+      apiRequest<{ office: OfficeProfile }>('/api/v1/office/profile'),
+      apiRequest<OfficeSubscriptionState>('/api/v1/office/subscription').catch(() => null),
+    ])
+      .then(([profRes, subRes]) => {
+        setProfile(profRes.office);
+        setSubState(subRes);
+      })
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Failed to load settings'))
       .finally(() => setLoading(false));
   }, []);
@@ -190,6 +224,22 @@ export function OfficeSettingsPage() {
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
+              checked={profile.settings.aiExternalEnabled}
+              onChange={(e) =>
+                setProfile({
+                  ...profile,
+                  settings: {
+                    ...profile.settings,
+                    aiExternalEnabled: e.target.checked,
+                  },
+                })
+              }
+            />
+            Allow external AI providers (requires server-side API key configuration)
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
               checked={profile.settings.requireTwoStepAuditApproval}
               onChange={(e) =>
                 setProfile({
@@ -247,6 +297,63 @@ export function OfficeSettingsPage() {
           </button>
         </div>
       </form>
+
+      {subState && (
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                Subscription Plan &amp; Resource Quotas
+              </h2>
+              <p className="text-xs text-slate-500">
+                Plan: <strong>{subState.subscription.plan}</strong> · Status:{' '}
+                <strong>{subState.subscription.status}</strong>
+                {subState.inGracePeriod ? ' (Grace Period Active)' : ''}
+              </p>
+            </div>
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium dark:bg-slate-800">
+              {subState.isWritable ? 'Writable' : 'Read-Only'}
+            </span>
+          </div>
+
+          {!subState.isWritable && subState.blockReason && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+              {subState.blockReason}
+            </div>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+            <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
+              <div className="text-slate-500">Office Users</div>
+              <div className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                {subState.usage.usersCount} / {subState.subscription.limits.maxUsers}
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
+              <div className="text-slate-500">Active Clients</div>
+              <div className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                {subState.usage.clientsCount} / {subState.subscription.limits.maxClients}
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
+              <div className="text-slate-500">Storage Used</div>
+              <div className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                {subState.usage.storageMb} / {subState.subscription.limits.maxStorageMb} MB
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
+              <div className="text-slate-500">AI Jobs (This Month)</div>
+              <div className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                {subState.usage.aiJobsThisMonth} / {subState.subscription.limits.maxAiJobsPerMonth}
+              </div>
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-500">
+            Payment gateway status: <strong>{subState.subscription.paymentAdapterStatus}</strong>. Plan changes and renewals are coordinated via platform administration.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

@@ -14,10 +14,12 @@ import {
   FolderOpen,
   GitCompare,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   Menu,
   Moon,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -39,7 +41,18 @@ export function AppLayout() {
     navigate('/login');
   };
 
-  const navItems = [
+  const isSuperAdmin = user?.userType === 'SUPER_ADMIN';
+
+  const navItems = isSuperAdmin
+    ? [
+        {
+          to: '/super-admin',
+          label: 'Platform Admin',
+          icon: ShieldAlert,
+          visible: true,
+        },
+      ]
+    : [
     {
       to: membership?.role === 'CLIENT' ? '/portal' : '/dashboard',
       label: membership?.role === 'CLIENT' ? 'Client Portal' : 'Office Overview',
@@ -147,13 +160,19 @@ export function AppLayout() {
       icon: Settings,
       visible: membership?.role === 'CA_OWNER' || hasPermission('settings.manage'),
     },
+    {
+      to: '/support',
+      label: 'Support & Access',
+      icon: LifeBuoy,
+      visible: membership?.role === 'CA_OWNER',
+    },
   ].filter((item) => item.visible);
 
   const SidebarContent = (
     <div className="flex h-full flex-col justify-between">
       <div>
         <Link
-          to="/dashboard"
+          to={isSuperAdmin ? '/super-admin' : membership?.role === 'CLIENT' ? '/portal' : '/dashboard'}
           className="flex items-center gap-2.5 border-b border-slate-200 px-5 py-4 dark:border-slate-800"
         >
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">

@@ -17,6 +17,7 @@ import {
   Subscription,
 } from '../models/index.js';
 import { recordAuditLog } from '../services/auditLogService.js';
+import { getEffectiveSubscriptionState } from '../services/subscriptionService.js';
 import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { readPrivateFile, savePrivateFile } from '../utils/storage.js';
 
@@ -331,6 +332,32 @@ officeRouter.get('/dashboard', async (req, res, next) => {
         actorRole: a.actorRole,
         createdAt: a.createdAt,
       })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+officeRouter.get('/subscription', async (req, res, next) => {
+  try {
+    const state = await getEffectiveSubscriptionState(req.auth!.officeId!);
+    res.json({
+      subscription: {
+        id: String(state.subscription._id),
+        plan: state.subscription.plan,
+        status: state.subscription.status,
+        limits: state.subscription.limits,
+        startsAt: state.subscription.startsAt ?? null,
+        trialEndsAt: state.subscription.trialEndsAt ?? null,
+        currentPeriodEndsAt: state.subscription.currentPeriodEndsAt ?? null,
+        gracePeriodEndsAt: state.subscription.gracePeriodEndsAt ?? null,
+        cancelledAt: state.subscription.cancelledAt ?? null,
+        paymentAdapterStatus: state.subscription.paymentAdapterStatus,
+      },
+      usage: state.usage,
+      isWritable: state.isWritable,
+      inGracePeriod: state.inGracePeriod,
+      blockReason: state.blockReason,
     });
   } catch (err) {
     next(err);

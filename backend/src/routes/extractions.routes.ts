@@ -17,11 +17,15 @@ import {
   extractDocumentViaService,
   fetchDocumentServiceCapabilities,
 } from '../services/documentProcessingService.js';
+import {
+  assertSubscriptionAllowsAiJob,
+  requireWritableSubscriptionMiddleware,
+} from '../services/subscriptionService.js';
 import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 export const extractionsRouter = Router();
 
-extractionsRouter.use(authenticate, requireOfficeMember);
+extractionsRouter.use(authenticate, requireOfficeMember, requireWritableSubscriptionMiddleware);
 
 function requireStaffWithDocOrAudit(
   req: Parameters<typeof verifyClientAccessForId>[0],
@@ -129,6 +133,7 @@ extractionsRouter.post(
       }
 
       await verifyClientAccessForId(req, String(doc.clientId));
+      await assertSubscriptionAllowsAiJob(req.auth!.officeId!);
 
       const result = await extractDocumentViaService({
         storageKey: doc.storageKey,

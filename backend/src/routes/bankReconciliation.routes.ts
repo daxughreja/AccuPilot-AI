@@ -24,6 +24,7 @@ import {
   type NormalizedTx,
 } from '../services/auditEngineService.js';
 import { recordAuditLog } from '../services/auditLogService.js';
+import { requireWritableSubscriptionMiddleware } from '../services/subscriptionService.js';
 import { buildExcelWorkbookBuffer, buildPdfReportBuffer } from '../services/exportService.js';
 import {
   mapRowsToNormalizedTransactions,
@@ -34,7 +35,7 @@ import { cleanupFiles, getStagingStorageRoot } from '../utils/storage.js';
 
 export const bankReconciliationRouter = Router();
 
-bankReconciliationRouter.use(authenticate, requireOfficeMember);
+bankReconciliationRouter.use(authenticate, requireOfficeMember, requireWritableSubscriptionMiddleware);
 
 const uploadStorage = multer.diskStorage({
   destination: (_req, _file, cb) => {

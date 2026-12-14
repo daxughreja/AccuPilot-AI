@@ -10,12 +10,13 @@ import {
 import { validate } from '../middleware/validate.js';
 import { EmployeeAssignment, Membership, Notification, Reminder } from '../models/index.js';
 import { recordAuditLog } from '../services/auditLogService.js';
+import { requireWritableSubscriptionMiddleware } from '../services/subscriptionService.js';
 import { executeReminderNow } from '../services/reminderWorker.js';
 import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 export const remindersRouter = Router();
 
-remindersRouter.use(authenticate, requireOfficeMember);
+remindersRouter.use(authenticate, requireOfficeMember, requireWritableSubscriptionMiddleware);
 
 const createReminderSchema = z
   .object({

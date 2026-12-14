@@ -22,6 +22,7 @@ import {
 } from '../models/index.js';
 import { runPurchaseSalesGstReconciliation } from '../services/auditEngineService.js';
 import { recordAuditLog } from '../services/auditLogService.js';
+import { requireWritableSubscriptionMiddleware } from '../services/subscriptionService.js';
 import { buildExcelWorkbookBuffer, buildPdfReportBuffer } from '../services/exportService.js';
 import {
   mapRowsToGstInvoices,
@@ -32,7 +33,7 @@ import { cleanupFiles, getStagingStorageRoot } from '../utils/storage.js';
 
 export const gstRouter = Router();
 
-gstRouter.use(authenticate, requireOfficeMember);
+gstRouter.use(authenticate, requireOfficeMember, requireWritableSubscriptionMiddleware);
 
 const GSTIN_REGEX = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 

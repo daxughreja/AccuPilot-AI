@@ -10,11 +10,12 @@ import {
 import { validate } from '../middleware/validate.js';
 import { DocumentRequest, EmployeeAssignment } from '../models/index.js';
 import { recordAuditLog } from '../services/auditLogService.js';
+import { requireWritableSubscriptionMiddleware } from '../services/subscriptionService.js';
 import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 export const documentRequestsRouter = Router();
 
-documentRequestsRouter.use(authenticate, requireOfficeMember);
+documentRequestsRouter.use(authenticate, requireOfficeMember, requireWritableSubscriptionMiddleware);
 
 const createRequestSchema = z
   .object({

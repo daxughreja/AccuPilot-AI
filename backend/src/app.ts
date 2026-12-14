@@ -22,6 +22,8 @@ import { officeRouter } from './routes/office.routes.js';
 import { portalRouter } from './routes/portal.routes.js';
 import { remindersRouter } from './routes/reminders.routes.js';
 import { reportsRouter } from './routes/reports.routes.js';
+import { superAdminRouter } from './routes/superAdmin.routes.js';
+import { supportRouter } from './routes/support.routes.js';
 import { tasksRouter } from './routes/tasks.routes.js';
 import { errorHandler } from './utils/errors.js';
 import { sanitizeInputs } from './utils/sanitize.js';
@@ -71,6 +73,8 @@ export function createApp() {
   app.use('/api/v1/tasks', tasksRouter);
   app.use('/api/v1/reminders', remindersRouter);
   app.use('/api/v1/notifications', notificationsRouter);
+  app.use('/api/v1/support-requests', supportRouter);
+  app.use('/api/v1/super-admin', superAdminRouter);
 
   app.use((_req, res) => {
     res.status(404).json({

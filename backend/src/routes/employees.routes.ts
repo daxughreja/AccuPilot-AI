@@ -20,6 +20,7 @@ import {
   User,
 } from '../models/index.js';
 import { recordAuditLog } from '../services/auditLogService.js';
+import { assertSubscriptionAllowsUserAdd } from '../services/subscriptionService.js';
 import { generateOpaqueToken, hashPassword, sha256 } from '../utils/crypto.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 
@@ -149,6 +150,7 @@ employeesRouter.get('/', requirePermission('employees.view'), async (req, res, n
 // Only CA_OWNER can invite, create employees, or modify permissions/assignments
 employeesRouter.post('/invite', requireOwner, validate({ body: inviteEmployeeSchema }), async (req, res, next) => {
   try {
+    await assertSubscriptionAllowsUserAdd(req.auth!.officeId!);
     const email = req.body.email.trim().toLowerCase();
     const existing = await User.findOne({ email });
     if (existing) {
@@ -243,6 +245,7 @@ employeesRouter.post('/invite', requireOwner, validate({ body: inviteEmployeeSch
 
 employeesRouter.post('/', requireOwner, validate({ body: createEmployeeSchema }), async (req, res, next) => {
   try {
+    await assertSubscriptionAllowsUserAdd(req.auth!.officeId!);
     const email = req.body.email.trim().toLowerCase();
     const existing = await User.findOne({ email });
     if (existing) {
@@ -353,6 +356,9 @@ employeesRouter.patch(
         throw new NotFoundError('Employee not found in this office');
       }
 
+      if (req.body.status === 'ACTIVE' && membership.status === 'DEACTIVATED') {
+        await assertSubscriptionAllowsUserAdd(req.auth!.officeId!);
+      }
       membership.status = req.body.status;
       await membership.save();
 

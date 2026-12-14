@@ -3,7 +3,6 @@ import { env } from './env.js';
 
 export async function connectDatabase(uri: string = env.MONGODB_URI): Promise<typeof mongoose> {
   mongoose.set('strictQuery', true);
-  mongoose.set('sanitizeFilter', true);
   return mongoose.connect(uri, {
     serverSelectionTimeoutMS: 10000,
   });

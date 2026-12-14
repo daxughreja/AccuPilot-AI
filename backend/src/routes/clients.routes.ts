@@ -12,6 +12,10 @@ import { validate } from '../middleware/validate.js';
 import { Client, DocumentRecord, EmployeeAssignment, Membership, User } from '../models/index.js';
 import { recordAuditLog } from '../services/auditLogService.js';
 import {
+  assertSubscriptionAllowsClientAdd,
+  requireWritableSubscriptionMiddleware,
+} from '../services/subscriptionService.js';
+import {
   decryptSensitiveField,
   encryptSensitiveField,
   hashPassword,
@@ -23,7 +27,7 @@ import { ConflictError, ForbiddenError } from '../utils/errors.js';
 
 export const clientsRouter = Router();
 
-clientsRouter.use(authenticate, requireOfficeMember);
+clientsRouter.use(authenticate, requireOfficeMember, requireWritableSubscriptionMiddleware);
 
 const createClientSchema = z
   .object({
@@ -225,6 +229,7 @@ clientsRouter.get('/', validate({ query: listClientsQuerySchema }), async (req, 
 
 clientsRouter.post('/', requirePermission('clients.create'), validate({ body: createClientSchema }), async (req, res, next) => {
   try {
+    await assertSubscriptionAllowsClientAdd(req.auth!.officeId!);
     const panNormalized = req.body.pan ? req.body.pan.trim().toUpperCase() : undefined;
     const bankNormalized = req.body.bankAccountNumber?.trim();
 

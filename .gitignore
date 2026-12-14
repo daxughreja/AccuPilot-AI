@@ -17,6 +17,9 @@ uploads/
 logs/
 *.log
 .tmp-mongo/
+.tmp-e2e-mongo/
+.tmp-diag-mongo/
+.tmp-e2e-pids.json
 
 # Test & coverage artifacts
 coverage/

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import {
@@ -18,6 +19,20 @@ import { ForbiddenError } from '../utils/errors.js';
 export const aiAssistantRouter = Router();
 
 aiAssistantRouter.use(authenticate, requireOfficeMember);
+
+const aiQueryLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: process.env.NODE_ENV === 'test' ? 100 : 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => (req.auth ? `${req.auth.officeId}:${req.auth.userId}` : req.ip || 'anon'),
+  message: {
+    error: {
+      code: 'AI_RATE_LIMIT_EXCEEDED',
+      message: 'Too many AI assistant requests. Please wait a minute before querying again.',
+    },
+  },
+});
 
 const querySchema = z
   .object({
@@ -40,7 +55,7 @@ aiAssistantRouter.get('/status', (req, res, next) => {
   }
 });
 
-aiAssistantRouter.post('/query', validate({ body: querySchema }), async (req, res, next) => {
+aiAssistantRouter.post('/query', aiQueryLimiter, validate({ body: querySchema }), async (req, res, next) => {
   try {
     if (req.auth!.role === 'CLIENT') {
       throw new ForbiddenError('AI Assistant is available for office staff only');
@@ -68,6 +83,8 @@ aiAssistantRouter.post('/query', validate({ body: querySchema }), async (req, re
 
     const result = await runScopedAiAssistantQuery({
       officeId: req.auth!.officeId!,
+      role: req.auth!.role!,
+      permissions: req.auth!.permissions,
       allowedClientIds,
       requestedClientId,
       prompt: req.body.prompt,

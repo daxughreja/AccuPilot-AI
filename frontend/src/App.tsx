@@ -25,7 +25,35 @@ import { ItrAssistantPage } from './pages/ItrAssistantPage.tsx';
 import { OfficeSettingsPage } from './pages/OfficeSettingsPage.tsx';
 import { RemindersPage } from './pages/RemindersPage.tsx';
 import { ReportsPage } from './pages/ReportsPage.tsx';
+import { SuperAdminPage } from './pages/SuperAdminPage.tsx';
+import { SupportRequestsPage } from './pages/SupportRequestsPage.tsx';
 import { TasksPage } from './pages/TasksPage.tsx';
+
+function RoleHomeRedirect() {
+  const { user, membership, loading } = useAuth();
+  if (loading) return null;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.userType === 'SUPER_ADMIN') return <Navigate to="/super-admin" replace />;
+  if (membership?.role === 'CLIENT') return <Navigate to="/portal" replace />;
+  return <DashboardPage />;
+}
+
+function SuperAdminOnlyRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.userType !== 'SUPER_ADMIN') return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
+function OfficeStaffOnlyRoute({ children }: { children: React.ReactNode }) {
+  const { user, membership, loading } = useAuth();
+  if (loading) return null;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.userType === 'SUPER_ADMIN') return <Navigate to="/super-admin" replace />;
+  if (membership?.role === 'CLIENT') return <Navigate to="/portal" replace />;
+  return <>{children}</>;
+}
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -61,26 +89,35 @@ export function App() {
                 </ProtectedRoute>
               }
             >
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/clients" element={<ClientsPage />} />
-              <Route path="/documents" element={<DocumentsPage />} />
-              <Route path="/extractions" element={<ExtractionsPage />} />
-              <Route path="/audit" element={<AuditEnginePage />} />
-              <Route path="/gst" element={<GstAssistantPage />} />
-              <Route path="/itr" element={<ItrAssistantPage />} />
-              <Route path="/bank-reconciliation" element={<BankReconciliationPage />} />
-              <Route path="/reports" element={<ReportsPage />} />
+              <Route path="/dashboard" element={<RoleHomeRedirect />} />
+              <Route path="/clients" element={<OfficeStaffOnlyRoute><ClientsPage /></OfficeStaffOnlyRoute>} />
+              <Route path="/documents" element={<OfficeStaffOnlyRoute><DocumentsPage /></OfficeStaffOnlyRoute>} />
+              <Route path="/extractions" element={<OfficeStaffOnlyRoute><ExtractionsPage /></OfficeStaffOnlyRoute>} />
+              <Route path="/audit" element={<OfficeStaffOnlyRoute><AuditEnginePage /></OfficeStaffOnlyRoute>} />
+              <Route path="/gst" element={<OfficeStaffOnlyRoute><GstAssistantPage /></OfficeStaffOnlyRoute>} />
+              <Route path="/itr" element={<OfficeStaffOnlyRoute><ItrAssistantPage /></OfficeStaffOnlyRoute>} />
+              <Route path="/bank-reconciliation" element={<OfficeStaffOnlyRoute><BankReconciliationPage /></OfficeStaffOnlyRoute>} />
+              <Route path="/reports" element={<OfficeStaffOnlyRoute><ReportsPage /></OfficeStaffOnlyRoute>} />
               <Route path="/calendar" element={<ComplianceCalendarPage />} />
-              <Route path="/ai-assistant" element={<AiAssistantPage />} />
+              <Route path="/ai-assistant" element={<OfficeStaffOnlyRoute><AiAssistantPage /></OfficeStaffOnlyRoute>} />
               <Route path="/tasks" element={<TasksPage />} />
               <Route path="/reminders" element={<RemindersPage />} />
-              <Route path="/employees" element={<EmployeesPage />} />
-              <Route path="/settings" element={<OfficeSettingsPage />} />
+              <Route path="/employees" element={<OfficeStaffOnlyRoute><EmployeesPage /></OfficeStaffOnlyRoute>} />
+              <Route path="/settings" element={<OfficeStaffOnlyRoute><OfficeSettingsPage /></OfficeStaffOnlyRoute>} />
+              <Route path="/support" element={<OfficeStaffOnlyRoute><SupportRequestsPage /></OfficeStaffOnlyRoute>} />
+              <Route
+                path="/super-admin"
+                element={
+                  <SuperAdminOnlyRoute>
+                    <SuperAdminPage />
+                  </SuperAdminOnlyRoute>
+                }
+              />
               <Route path="/portal" element={<ClientPortalPage />} />
               <Route path="/portal/documents" element={<ClientPortalPage />} />
             </Route>
 
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            <Route path="*" element={<RoleHomeRedirect />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>

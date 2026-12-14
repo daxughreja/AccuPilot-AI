@@ -17,11 +17,12 @@ import {
   Reminder,
 } from '../models/index.js';
 import { recordAuditLog } from '../services/auditLogService.js';
+import { requireWritableSubscriptionMiddleware } from '../services/subscriptionService.js';
 import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 export const calendarRouter = Router();
 
-calendarRouter.use(authenticate, requireOfficeMember);
+calendarRouter.use(authenticate, requireOfficeMember, requireWritableSubscriptionMiddleware);
 
 function requireCalendarRead(req: Parameters<typeof verifyClientAccessForId>[0]) {
   if (req.auth?.role === 'CA_OWNER' || req.auth?.role === 'CLIENT') return;

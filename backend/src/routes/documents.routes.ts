@@ -16,6 +16,10 @@ import { validate } from '../middleware/validate.js';
 import { DocumentRecord, DocumentRequest } from '../models/index.js';
 import { EmployeeAssignment } from '../models/EmployeeAssignment.js';
 import { recordAuditLog } from '../services/auditLogService.js';
+import {
+  assertSubscriptionAllowsStorageAdd,
+  requireWritableSubscriptionMiddleware,
+} from '../services/subscriptionService.js';
 import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { validateUploadedDocumentFile } from '../utils/fileValidation.js';
 import {
@@ -27,7 +31,7 @@ import {
 
 export const documentsRouter = Router();
 
-documentsRouter.use(authenticate, requireOfficeMember);
+documentsRouter.use(authenticate, requireOfficeMember, requireWritableSubscriptionMiddleware);
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
@@ -220,6 +224,9 @@ documentsRouter.post(
         }
         validatedFiles.push({ file, safeName, ext });
       }
+
+      const totalUploadBytes = validatedFiles.reduce((sum, item) => sum + item.file.size, 0);
+      await assertSubscriptionAllowsStorageAdd(req.auth!.officeId!, totalUploadBytes);
 
       const createdDocs = [];
       const parsedTags = body.tags

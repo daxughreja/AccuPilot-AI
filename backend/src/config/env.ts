@@ -56,6 +56,8 @@ const envSchema = z.object({
   SMTP_HOST: z.string().optional(),
   AI_PROVIDER: z.enum(['unconfigured', 'local_deterministic', 'openai']).default('unconfigured'),
   OPENAI_API_KEY: z.string().optional(),
+  OPENAI_MODEL: z.string().default('gpt-4o-mini'),
+  OPENAI_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
   ALLOW_DEV_SEED: z
     .enum(['true', 'false'])
     .default('false')

@@ -23,6 +23,10 @@ import {
   Task,
 } from '../models/index.js';
 import {
+  assertSubscriptionAllowsAiAudit,
+  requireWritableSubscriptionMiddleware,
+} from '../services/subscriptionService.js';
+import {
   buildDraftAuditReport,
   computeWorkspaceProgress,
   generateChecklistForWorkspace,
@@ -42,7 +46,7 @@ import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 export const auditRouter = Router();
 
-auditRouter.use(authenticate, requireOfficeMember);
+auditRouter.use(authenticate, requireOfficeMember, requireWritableSubscriptionMiddleware);
 
 const createWorkspaceSchema = z
   .object({
@@ -252,6 +256,7 @@ auditRouter.post(
   async (req, res, next) => {
     try {
       await verifyClientAccessForId(req, req.body.clientId);
+      await assertSubscriptionAllowsAiAudit(req.auth!.officeId!);
 
       const empIds = Array.from(new Set(req.body.assignedEmployeeIds as string[])).map(
         (id) => new mongoose.Types.ObjectId(id),

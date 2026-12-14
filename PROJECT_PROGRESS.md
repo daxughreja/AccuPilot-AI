@@ -96,8 +96,9 @@
 - [T] Phase 7 module, export authorization, calendar reminder, and AI safety tests (`phase7.modules.test.ts`, 3/3 passing; 22/22 total backend tests passing; React UI built via `tsc -b && vite build`, browser E2E in Phase 8)
 
 ## Phase 8 — Super Admin, Subscriptions and Final Verification
-- [ ] Super Admin dashboard (offices, users, health, storage, errors, platform audit logs)
-- [ ] Subscription plans (`FREE`, `BASIC`, `PROFESSIONAL`, `ENTERPRISE`) & limit enforcement
-- [ ] Scoped, time-limited, audited Support Access Request workflow
-- [ ] Playwright E2E tests (2+ separate CA offices, employee client-assignment boundaries, client portal, audit engine)
-- [ ] Performance, security review, and deployment documentation check
+- [T] Super Admin dashboard (`/api/v1/super-admin/*` & `SuperAdminPage.tsx`: registered/active/suspended offices, total users, subscription breakdown, storage summaries, system health, platform audit logs; zero automatic access to private client financial documents)
+- [T] Subscription plans (`FREE`, `BASIC`, `PROFESSIONAL`, `ENTERPRISE`), usage calculation (`subscriptionService.ts`), limit enforcement (`maxUsers`, `maxClients`, `maxStorageMb`, `maxAiJobsPerMonth`, `aiAuditEnabled`), grace period & read-only expired/cancelled states (`NOT_CONFIGURED_MANUAL_ADMIN` honest payment adapter status)
+- [T] Audited Break-Glass Support Access (`SupportRequest` + `/api/v1/support-requests/*` + `SupportRequestsPage.tsx`: Super Admin requests, CA Owner explicit approval/denial/immediate revocation, `METADATA_ONLY` & `SPECIFIC_CLIENT` scoping, automatic expiry, and dual `AuditLog` trail)
+- [T] Server-side OpenAI provider integration (`OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_TIMEOUT_MS`, `Office.settings.aiExternalEnabled` gate, per-module permission context filtering, rate limiting, timeout & error handling; mocked HTTP verified — live OpenAI API call not executed without user API key)
+- [T] Playwright Browser E2E suite (`tests/e2e/accupilot.e2e.spec.ts` against real MongoDB 8.2, Python FastAPI `document-service`, Express backend, and Vite frontend — 3/3 scenarios passing across CA Owner, Employee, Client, Office B, and Super Admin)
+- [T] Final security review, regression fixes (`db.ts` filter fix, `AuditLog` redaction, AI module scoping, `OfficeStaffOnlyRoute`), OCR/deployment readiness documentation, & full Phase 1–8 verification
