@@ -22,3 +22,6 @@ export * from './AuditFinding.js';
 export * from './AuditWorkingPaper.js';
 export * from './ReconciliationJob.js';
 export * from './ReconciliationResult.js';
+export * from './GstRecord.js';
+export * from './ItrRecord.js';
+export * from './CalendarEvent.js';

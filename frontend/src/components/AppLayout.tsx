@@ -1,12 +1,18 @@
 import React, { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
+  BarChart3,
   Bell,
+  Bot,
   Building2,
+  Calculator,
+  CalendarDays,
   CheckSquare,
   Cpu,
+  FileSpreadsheet,
   FileText,
   FolderOpen,
+  GitCompare,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -65,6 +71,51 @@ export function AppLayout() {
       label: 'AI Audit Engine',
       icon: Sparkles,
       visible: membership?.role !== 'CLIENT' && hasPermission('audit.view'),
+    },
+    {
+      to: '/gst',
+      label: 'GST Assistant',
+      icon: FileSpreadsheet,
+      visible:
+        membership?.role !== 'CLIENT' &&
+        (hasPermission('audit.view') || hasPermission('reports.view')),
+    },
+    {
+      to: '/itr',
+      label: 'ITR Assistant',
+      icon: Calculator,
+      visible:
+        membership?.role !== 'CLIENT' &&
+        (hasPermission('audit.view') || hasPermission('reports.view') || hasPermission('clients.view')),
+    },
+    {
+      to: '/bank-reconciliation',
+      label: 'Bank Reconciliation',
+      icon: GitCompare,
+      visible:
+        membership?.role !== 'CLIENT' &&
+        (hasPermission('audit.view') || hasPermission('reports.view')),
+    },
+    {
+      to: '/reports',
+      label: 'Reports & Exports',
+      icon: BarChart3,
+      visible: membership?.role !== 'CLIENT' && hasPermission('reports.view'),
+    },
+    {
+      to: '/calendar',
+      label: 'Compliance Calendar',
+      icon: CalendarDays,
+      visible:
+        membership?.role === 'CLIENT' ||
+        hasPermission('reminders.view') ||
+        hasPermission('tasks.view'),
+    },
+    {
+      to: '/ai-assistant',
+      label: 'AI Assistant',
+      icon: Bot,
+      visible: membership?.role !== 'CLIENT',
     },
     {
       to: '/tasks',

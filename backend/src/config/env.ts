@@ -54,6 +54,8 @@ const envSchema = z.object({
     .default(isTest ? 'test-internal-doc-secret' : ''),
   EMAIL_PROVIDER: z.enum(['local_console', 'smtp', 'disabled']).default('disabled'),
   SMTP_HOST: z.string().optional(),
+  AI_PROVIDER: z.enum(['unconfigured', 'local_deterministic', 'openai']).default('unconfigured'),
+  OPENAI_API_KEY: z.string().optional(),
   ALLOW_DEV_SEED: z
     .enum(['true', 'false'])
     .default('false')

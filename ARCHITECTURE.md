@@ -66,6 +66,7 @@
 
 ## 5. Provider Adapter Pattern (Zero-Budget Ready)
 
-- **Document AI / Assistant:** `LocalRuleBasedAdapter` (deterministic extraction, anomaly & reconciliation heuristics) + optional `ExternalLLMAdapter` (disabled by default; requires explicit office opt-in and API key).
+- **Document AI / Assistant:** `LocalRuleBasedAdapter` (`AI_PROVIDER=local_deterministic` for deterministic, authorized-scope summaries) + optional `ExternalLLMAdapter` (`AI_PROVIDER=openai` with server-side `OPENAI_API_KEY`), defaulting to `AI_PROVIDER=unconfigured` (honestly returns configuration instructions when unset).
 - **Notifications:** `InAppAdapter` (always active) + `SmtpEmailAdapter` / `LocalConsoleEmailAdapter` + optional `SmsAdapter` / `WhatsAppAdapter` (honestly report `NOT_CONFIGURED` when credentials are absent).
+- **Exports & Tabular Import:** Shared `exportService` (`exceljs` `.xlsx` & `pdfkit` `.pdf`) and `tabularImportService` (CSV/XLSX parsing while preserving immutable `DocumentRecord` originals).
 - **Payments:** `ManualPlanAdapter` + future `PaymentProviderAdapter` interface (never exposes payment secrets to frontend).

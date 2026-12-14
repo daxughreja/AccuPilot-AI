@@ -23,7 +23,7 @@ AccuPilot AI is a multi-tenant SaaS platform for Chartered Accountant (CA) offic
 - Python 3.11+ (3.14.3 detected locally)
 - Optional: Tesseract OCR (`tesseract` in PATH) for OCR on scanned PDFs/images
 
-## Quick Start (Current: Phase 6 Complete, Phase 7 Next)
+## Quick Start (Current: Phase 7 Complete, Phase 8 Next)
 
 ```bash
 cp .env.example .env
@@ -42,6 +42,7 @@ document-service\.venv\Scripts\python.exe -m pytest -c document-service\pytest.i
 - **Phase 4:** Task management (comments, workload, client visibility), MongoDB-backed durable reminder scheduler with idempotency & retries, honest notification adapters (`NOT_CONFIGURED` vs `SENT`/`DELIVERED`), and user opt-out preferences.
 - **Phase 5:** Python FastAPI `document-service` (PyMuPDF, openpyxl, pandas, runtime Tesseract detection), HMAC-authenticated Node integration, confidence scores, page/cell references, and human verification/correction audit history.
 - **Phase 6:** Core AI Audit Engine (workspaces, configurable checklists, Bank & GST reconciliations, explainable expense/income risk detection, human finding review, working papers with `.xlsx`/`.pdf` exports, draft reports, 2-day bottleneck tracker, and CA Owner-only sign-off).
+- **Phase 7:** Dedicated GST Assistant, ITR Assistant, Standalone Bank Reconciliation, 10 Centralized Reports with `.xlsx`/`.pdf` exports, Compliance Calendar linked to durable reminders, and Scoped AI Assistant (`AI_PROVIDER=unconfigured | local_deterministic | openai`).
 
 ## Documentation
 

@@ -87,13 +87,13 @@
 - [T] Phase 6 calculation & authorization tests (`phase6.auditEngine.test.ts`, 2/2 passing; 19/19 total backend tests passing; React UI built via `tsc -b && vite build`, browser E2E in Phase 8)
 
 ## Phase 7 — GST, ITR, Reports, Calendar and AI Assistant
-- [ ] Dedicated GST Assistant module
-- [ ] Dedicated ITR Assistant module (no invented tax rules, no unauthorized auto-filing)
-- [ ] Dedicated Bank Reconciliation module UI
-- [ ] Compliance Calendar (monthly/weekly, configurable deadlines with verification flag, custom events)
-- [ ] Reports & Analytics + PDF/Excel exports enforcing tenant/permission/assignment rules
-- [ ] Tenant-scoped AI Assistant (deterministic/local adapter + configurable external adapter)
-- [ ] Phase 7 report export & assistant authorization tests
+- [T] Dedicated GST Assistant module (`GstRecord`, CSV/XLSX import preserving immutable originals, GSTIN/arithmetic/duplicate/mismatch checks, review & CA approval, `.xlsx`/`.pdf` exports; no live GSTN portal claim)
+- [T] Dedicated ITR Assistant module (`ItrRecord`, doc/extraction collection, missing-item detection, manual corrections + audit history, draft summary with CA Owner verification, `.xlsx`/`.pdf` exports; no auto-filing)
+- [T] Dedicated Standalone Bank Reconciliation module (`/api/v1/bank-reconciliation`, CSV/XLSX import + Phase 6 engine reuse, manual review/resolve, `.xlsx`/`.pdf` exports)
+- [T] Compliance Calendar (`CalendarEvent`, monthly/list React UI, configurable deadlines with CA verification flag, Phase 4 durable reminder integration & idempotency)
+- [T] Centralized Reports & Analytics (10 report types with pagination, filters, `.xlsx`/`.pdf` exports enforcing tenant/permission/assigned-client rules)
+- [T] Scoped AI Assistant (`unconfigured` honest 503 disclosure + `local_deterministic` / optional `openai` adapter strictly filtered to authorized office & assigned clients, requiring human approval)
+- [T] Phase 7 module, export authorization, calendar reminder, and AI safety tests (`phase7.modules.test.ts`, 3/3 passing; 22/22 total backend tests passing; React UI built via `tsc -b && vite build`, browser E2E in Phase 8)
 
 ## Phase 8 — Super Admin, Subscriptions and Final Verification
 - [ ] Super Admin dashboard (offices, users, health, storage, errors, platform audit logs)

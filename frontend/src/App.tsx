@@ -10,15 +10,21 @@ import {
   RegisterOfficePage,
   ResetPasswordPage,
 } from './pages/AuthPages.tsx';
+import { AiAssistantPage } from './pages/AiAssistantPage.tsx';
 import { AuditEnginePage } from './pages/AuditEnginePage.tsx';
+import { BankReconciliationPage } from './pages/BankReconciliationPage.tsx';
 import { ClientPortalPage } from './pages/ClientPortalPage.tsx';
 import { ClientsPage } from './pages/ClientsPage.tsx';
+import { ComplianceCalendarPage } from './pages/ComplianceCalendarPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { DocumentsPage } from './pages/DocumentsPage.tsx';
 import { EmployeesPage } from './pages/EmployeesPage.tsx';
 import { ExtractionsPage } from './pages/ExtractionsPage.tsx';
+import { GstAssistantPage } from './pages/GstAssistantPage.tsx';
+import { ItrAssistantPage } from './pages/ItrAssistantPage.tsx';
 import { OfficeSettingsPage } from './pages/OfficeSettingsPage.tsx';
 import { RemindersPage } from './pages/RemindersPage.tsx';
+import { ReportsPage } from './pages/ReportsPage.tsx';
 import { TasksPage } from './pages/TasksPage.tsx';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -60,6 +66,12 @@ export function App() {
               <Route path="/documents" element={<DocumentsPage />} />
               <Route path="/extractions" element={<ExtractionsPage />} />
               <Route path="/audit" element={<AuditEnginePage />} />
+              <Route path="/gst" element={<GstAssistantPage />} />
+              <Route path="/itr" element={<ItrAssistantPage />} />
+              <Route path="/bank-reconciliation" element={<BankReconciliationPage />} />
+              <Route path="/reports" element={<ReportsPage />} />
+              <Route path="/calendar" element={<ComplianceCalendarPage />} />
+              <Route path="/ai-assistant" element={<AiAssistantPage />} />
               <Route path="/tasks" element={<TasksPage />} />
               <Route path="/reminders" element={<RemindersPage />} />
               <Route path="/employees" element={<EmployeesPage />} />
